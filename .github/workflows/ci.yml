@@ -64,8 +64,8 @@ jobs:
           docker compose up --build -d --wait --wait-timeout 120
       - name: Verify API readiness, UI health and two-client pilot
         run: |
-          curl --fail --silent --show-error http://127.0.0.1:8000/ready
-          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-connrefused http://127.0.0.1:8501/_stcore/health
+          curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 2 --max-time 5 --retry-max-time 60 http://127.0.0.1:8000/ready
+          curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 2 --max-time 5 --retry-max-time 60 http://127.0.0.1:8501/_stcore/health
           python -c 'import requests; h=requests.get("http://127.0.0.1:8000/health",timeout=5).json(); assert h["deployment_profile"]=="hardened" and h["access_mode"]=="governed"; assert requests.get("http://127.0.0.1:8000/docs",timeout=5).status_code==404'
           python -m demo.run_pilot --output container-pilot-ci.json
       - name: Container diagnostic logs
