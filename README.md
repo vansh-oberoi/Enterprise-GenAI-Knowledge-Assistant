@@ -4,7 +4,7 @@
 
 A local-first retrieval-augmented generation (RAG) application for answering questions over enterprise knowledge with inspectable source evidence. The default pipeline uses Sentence Transformers, persistent ChromaDB, a configurable OpenAI-compatible LLM (Ollama by default), FastAPI and Streamlit.
 
-[Technical report (PDF)](docs/Project_6_Technical_Report.pdf) · [Architecture](docs/architecture.md) · [Evaluation](docs/evaluation.md)
+[Technical report (PDF)](docs/Project_6_Technical_Report.pdf) · [Architecture](docs/architecture.md) · [Evaluation](docs/evaluation.md) · [Demo walkthrough](docs/demo.md)
 
 ## What it does
 
@@ -131,7 +131,7 @@ python -m eval.run_benchmark --api-url http://127.0.0.1:8000 \
   --top-k 5 --output eval/results/my_run.json
 ```
 
-The original small retrieval-only runner remains available with `python -m eval.run_eval` after indexing `data/sample_policy.txt`. For the complete protocol and measured results, see [evaluation notes](docs/evaluation.md) and [raw evaluation outputs](eval/results/).
+The recorded development runs distinguish semantic/extractive performance from actual Qwen 0.5B CPU generation and labelled fallback. The default Ollama 3B model was not executed in the evaluation environment. The original small retrieval-only runner remains available with `python -m eval.run_eval` after indexing `data/sample_policy.txt`. For the complete protocol and measured results, see [evaluation notes](docs/evaluation.md) and [raw evaluation outputs](eval/results/).
 
 ## Limitations and future work
 

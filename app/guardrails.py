@@ -44,6 +44,10 @@ def validate_answer(answer: str, evidence_count: int) -> tuple[str, str, set[int
     if answer == BLOCKED:
         return BLOCKED, "blocked", set()
     ids = {int(match) for match in CITATION.findall(answer)}
+    body = CITATION.sub("", answer).strip(" .,:;—-\n\t")
+    # Citation-only and metadata-only outputs are not factual answers.
+    if not re.search(r"[A-Za-z0-9]", body) or body.startswith("{") or body.startswith("["):
+        return REFUSAL, "invalid_citation", set()
     if not ids or any(i < 1 or i > evidence_count for i in ids):
         return REFUSAL, "invalid_citation", set()
     return answer, "answered", ids

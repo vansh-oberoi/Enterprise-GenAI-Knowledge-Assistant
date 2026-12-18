@@ -25,7 +25,7 @@ def test_prompt_separates_evidence_and_question():
     assert messages[0]["content"] == SYSTEM_PROMPT
     body = messages[1]["content"]
     assert "Question: Who approves leave?" in body
-    assert "[S1]" in body and '"page": 2' in body
+    assert "[S1] Manager approval" in body
 
 
 def test_extractive_answer_returns_verbatim_evidence():
@@ -43,3 +43,8 @@ def test_extractive_fallback_abstains_when_scope_is_not_in_evidence():
     from app.guardrails import REFUSAL
     assert extractive_answer("What is the overseas hotel reimbursement cap?",
         [{"text":"Domestic travel requires approval. Hotel reimbursement is capped at INR 4500 per night."}]) == REFUSAL
+
+
+def test_rejects_citation_only_and_metadata_only_answers():
+    assert validate_answer("[S1]", 1)[1] == "invalid_citation"
+    assert validate_answer('[S1] {"source":"hr.pdf","page":1}', 1)[1] == "invalid_citation"
