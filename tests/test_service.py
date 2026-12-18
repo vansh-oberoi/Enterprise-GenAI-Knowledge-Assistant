@@ -92,3 +92,16 @@ def test_retrieve_evidence_does_not_invoke_generation(monkeypatch):
 
     assert result == hits
 
+
+
+def test_invalid_model_citation_uses_labelled_extractive_fallback(monkeypatch):
+    monkeypatch.setattr(service, "GENERATION_MODE", "llm")
+    monkeypatch.setattr(service, "ENABLE_EXTRACTIVE_FALLBACK", True)
+    monkeypatch.setattr(service, "get_store", lambda: FakeStore([
+        {"text":"Annual leave allowance is 24 working days.", "metadata":{"source":"hr.pdf","page":1}, "distance":.1}
+    ]))
+    monkeypatch.setattr(service, "generate_answer", lambda *args:"24 working days [S99].")
+    result=service.answer_question("What is the annual leave allowance?")
+    assert result["status"] == "answered"
+    assert result["answer_method"] == "extractive_fallback"
+    assert result["sources"][0]["citation"] == "S1"

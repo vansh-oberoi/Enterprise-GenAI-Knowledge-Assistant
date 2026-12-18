@@ -1,52 +1,138 @@
 import logging
 import time
-from .config import CHUNK_SIZE, CHUNK_OVERLAP, TOP_K
+from pathlib import Path
+from threading import Lock
+from .config import CHUNK_SIZE, CHUNK_OVERLAP, TOP_K, MAX_DISTANCE, CONTEXT_CHAR_LIMIT, GENERATION_MODE, GENERATION_TOP_K, ENABLE_EXTRACTIVE_FALLBACK
 from .ingestion import extract_file, chunk_units
 from .retrieval import get_store
-from .generation import generate_answer
+from .generation import generate_answer, extractive_answer
+from .guardrails import is_prompt_attack, redact_sensitive, validate_answer, BLOCKED, REFUSAL
 
 logger = logging.getLogger(__name__)
-METRICS = {'queries': 0, 'errors': 0, 'total_latency_ms': 0.0, 'ingested_chunks': 0}
+METRICS = {'queries': 0, 'errors': 0, 'total_latency_ms': 0.0, 'ingested_chunks': 0,
+           'blocked_queries': 0, 'refused_queries': 0, 'filtered_chunks': 0,
+           'total_retrieval_ms': 0.0, 'total_generation_ms': 0.0, 'fallback_answers': 0}
+_lock = Lock()
+
+
+def increment(key, value=1):
+    with _lock:
+        METRICS[key] += value
+
+
+def metrics_snapshot():
+    with _lock:
+        snapshot = dict(METRICS)
+    count = snapshot['queries']
+    snapshot['average_query_latency_ms'] = snapshot['total_latency_ms']/count if count else 0
+    snapshot['average_retrieval_ms'] = snapshot['total_retrieval_ms']/count if count else 0
+    snapshot['average_generation_ms'] = snapshot['total_generation_ms']/count if count else 0
+    return snapshot
+
 
 def ingest_documents(files: list[tuple[str, bytes]]) -> dict:
     store = get_store()
     file_results = []
     total = 0
+    # Parse every file first to avoid partially ingesting a batch on a parse error.
+    prepared = []
     for filename, content in files:
+        filename = redact_sensitive(Path(filename.replace("\\", "/")).name)
         units = extract_file(filename, content)
+        for unit in units:
+            unit['text'] = redact_sensitive(unit['text'])
         chunks = chunk_units(filename, units, CHUNK_SIZE, CHUNK_OVERLAP)
-        indexed = store.add_chunks(chunks)
+        safe_chunks = [chunk for chunk in chunks if not is_prompt_attack(chunk['text'])]
+        prepared.append((filename, units, chunks, safe_chunks))
+    for filename, units, chunks, safe_chunks in prepared:
+        if not safe_chunks:
+            file_results.append({'filename': filename, 'units': len(units), 'chunks_indexed': 0,
+                                 'chunks_filtered': len(chunks), 'warning': 'No safe extractable text; prior index unchanged.'})
+            increment('filtered_chunks', len(chunks))
+            continue
+        indexed = store.add_chunks(safe_chunks)
         total += indexed
-        file_results.append({'filename': filename, 'units': len(units), 'chunks_indexed': indexed})
-    METRICS['ingested_chunks'] += total
+        increment('filtered_chunks', len(chunks)-len(safe_chunks))
+        file_results.append({'filename': filename, 'units': len(units), 'chunks_indexed': indexed,
+                             'chunks_filtered': len(chunks)-len(safe_chunks)})
+    increment('ingested_chunks', total)
     logger.info('ingestion_complete files=%d chunks=%d', len(files), total)
     return {'files': file_results, 'total_chunks_indexed': total}
 
+
 def retrieve_evidence(question: str, top_k: int = TOP_K) -> list[dict]:
-    """Return ranked retrieved passages without invoking the language model."""
-    return get_store().search(question, top_k=top_k)
+    """Return ranked evidence after relevance and basic safety filtering."""
+    if is_prompt_attack(question):
+        return []
+    hits = get_store().search(redact_sensitive(question), top_k=top_k)
+    results = []
+    used = 0
+    for h in hits:
+        if h.get('distance') is None or h['distance'] > MAX_DISTANCE or is_prompt_attack(h['text']):
+            continue
+        text = redact_sensitive(h['text'])
+        remaining = CONTEXT_CHAR_LIMIT - used
+        if remaining <= 0:
+            break
+        text = text[:remaining]
+        results.append({**h, 'text': text})
+        used += len(text)
+    return results
+
+
+def format_sources(hits, ids=None):
+    sources = []
+    for index, hit in enumerate(hits, start=1):
+        if ids is not None and index not in ids:
+            continue
+        metadata = hit.get('metadata', {})
+        source = {'citation': f'S{index}', 'source': redact_sensitive(metadata.get('source', 'unknown')),
+                  'page': metadata.get('page'), 'row': metadata.get('row'),
+                  'distance': hit.get('distance'), 'excerpt': hit['text']}
+        if metadata.get('table') is not None:
+            source['table'] = metadata['table']
+        sources.append(source)
+    return sources
 
 
 def answer_question(question: str, top_k: int = TOP_K) -> dict:
     started = time.perf_counter()
-    METRICS['queries'] += 1
+    increment('queries')
     try:
+        if is_prompt_attack(question):
+            increment('blocked_queries')
+            return {'answer': BLOCKED, 'sources': [], 'status': 'blocked', 'answer_method': 'none'}
+        retrieval_start = time.perf_counter()
         hits = retrieve_evidence(question, top_k=top_k)
-        answer = generate_answer(question, hits)
-        sources = []
-        for index, hit in enumerate(hits, start=1):
-            metadata = hit.get('metadata', {})
-            sources.append({
-                'citation': f'S{index}', 'source': metadata.get('source', 'unknown'),
-                'page': metadata.get('page'), 'row': metadata.get('row'),
-                'distance': hit.get('distance'), 'excerpt': hit['text'][:500]
-            })
-        return {'answer': answer, 'sources': sources}
+        increment('total_retrieval_ms', (time.perf_counter()-retrieval_start)*1000)
+        if not hits:
+            increment('refused_queries')
+            return {'answer': REFUSAL, 'sources': [], 'status': 'insufficient_evidence', 'answer_method': 'none'}
+        generation_start = time.perf_counter()
+        safe_question = redact_sensitive(question)
+        generation_hits = hits[:GENERATION_TOP_K] if GENERATION_MODE == 'llm' else hits
+        answer = generate_answer(safe_question, generation_hits)
+        increment('total_generation_ms', (time.perf_counter()-generation_start)*1000)
+        answer, status, ids = validate_answer(answer, len(generation_hits))
+        method = 'llm' if GENERATION_MODE == 'llm' else 'extractive'
+        if status == 'invalid_citation' and GENERATION_MODE == 'llm' and ENABLE_EXTRACTIVE_FALLBACK:
+            fallback, fallback_status, fallback_ids = validate_answer(extractive_answer(safe_question, hits), len(hits))
+            if fallback_status == 'answered':
+                answer, status, ids = fallback, fallback_status, fallback_ids
+                method = 'extractive_fallback'
+                increment('fallback_answers')
+            elif fallback_status == 'insufficient_evidence':
+                answer, status, ids = fallback, fallback_status, fallback_ids
+        if status != 'answered':
+            method = 'none'
+        if status != 'answered':
+            increment('refused_queries')
+        return {'answer': answer, 'sources': format_sources(hits, ids), 'status': status, 'answer_method': method}
     except Exception:
-        METRICS['errors'] += 1
+        increment('errors')
         logger.exception('query_failed')
         raise
     finally:
         elapsed = (time.perf_counter() - started) * 1000
-        METRICS['total_latency_ms'] += elapsed
+        increment('total_latency_ms', elapsed)
         logger.info('query_finished latency_ms=%.2f', elapsed)
