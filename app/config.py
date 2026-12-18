@@ -37,3 +37,6 @@ GENERATION_TOP_K = int(os.getenv('GENERATION_TOP_K', '3'))
 ENABLE_EXTRACTIVE_FALLBACK = os.getenv('ENABLE_EXTRACTIVE_FALLBACK', 'true').lower() in {'1','true','yes'}
 if not 1 <= GENERATION_TOP_K <= 10:
     raise ValueError('GENERATION_TOP_K must be between 1 and 10')
+
+# The governed pilot is opt-in. Legacy local/demo mode stays compatible.
+WORKSPACE_POLICY_FILE = os.getenv("WORKSPACE_POLICY_FILE", "").strip()

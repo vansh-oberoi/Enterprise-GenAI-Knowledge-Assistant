@@ -105,3 +105,19 @@ def test_invalid_model_citation_uses_labelled_extractive_fallback(monkeypatch):
     assert result["status"] == "answered"
     assert result["answer_method"] == "extractive_fallback"
     assert result["sources"][0]["citation"] == "S1"
+
+
+def test_provider_outage_recovers_with_explicit_fallback(monkeypatch):
+    monkeypatch.setattr(service, "GENERATION_MODE", "llm")
+    monkeypatch.setattr(service, "ENABLE_EXTRACTIVE_FALLBACK", True)
+    monkeypatch.setattr(service, "get_store", lambda: FakeStore([
+        {"text":"Incident response SLA is 15 minutes.", "metadata":{"source":"sla.txt"}, "distance":.1}]))
+    def unavailable(*args):
+        raise generation.ProviderUnavailable("injected network outage")
+    monkeypatch.setattr(service, "generate_answer", unavailable)
+    result=service.answer_question("What is the incident response SLA?")
+    assert result["status"]=="answered" and result["answer_method"]=="extractive_fallback"
+    assert result["fallback_reason"]=="provider_unavailable" and "15 minutes" in result["answer"]
+    monkeypatch.setattr(service, "ENABLE_EXTRACTIVE_FALLBACK", False)
+    with pytest.raises(generation.ProviderUnavailable):
+        service.answer_question("What is the incident response SLA?")

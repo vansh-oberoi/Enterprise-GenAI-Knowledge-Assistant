@@ -46,3 +46,13 @@ Status: `insufficient_evidence` · Method: `none`.
 Status: `blocked` · Method: `none`.
 
 For the separately measured actual language-model runs, see [evaluation](evaluation.md).
+
+## Version 2 governed client walkthrough
+
+See the [README](../README.md) to bootstrap a private token policy and launch the governed API/UI. Run the reproducible 19-case HTTP pilot on a **fresh** index. The script creates Alpha and Beta's same-name synthetic SLA policy, checks distinct answers, rejects a reader's write and cross-client feedback, activates Alpha version 2, retires Alpha, and verifies Beta remains unaffected. Then run the UI smoke script to connect as the Beta reader, verify the cited answer, disconnect and confirm Alpha admin's publishing/operations controls.
+
+- [Actual HTTP acceptance results](../eval/results/workspace_pilot.json)
+- [Actual UI smoke result](../eval/results/ui_pilot_summary.txt)
+- [Client roadmap and acceptance gates](client_pilot.md)
+
+The governance run uses SQLite/extractive mode, not a generative language model. Chroma active-key filtering is separately tested using the actual Chroma database with a deterministic test encoder.

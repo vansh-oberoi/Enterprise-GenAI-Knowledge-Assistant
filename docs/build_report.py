@@ -117,20 +117,21 @@ def main():
     runs=report_rows()
     story=[]
     story.extend([Spacer(1,22),P("INCEDO NORTHSTAR · JANUARY 2027","small"),P("Enterprise GenAI<br/>Knowledge Assistant","title"),
-      P("Project 6 | Technical implementation and evaluation report","subtitle"),
+      P("Project 6 | Governed client pilot and technical evaluation","subtitle"),
       P("<b>Prepared by:</b> Vansh Oberoi · Individual project<br/><b>Review date:</b> 18 December 2026"),
       Spacer(1,12),P("Executive summary","h2"),
-      P("The assistant enables employees to query structured and unstructured enterprise documents without retraining a foundation model. A retrieval-augmented generation pipeline converts documents into embeddings, retrieves relevant evidence at query time, and generates concise answers with source references. A lightweight application and API expose the workflow, with baseline safety controls and observability."),
+      P("The assistant enables service-desk and enterprise knowledge teams to query approved client documents without retraining a foundation model. RAG retrieves evidence and returns concise cited answers. Version 2 adds server-enforced workspace roles, revision-controlled publication and retirement, persistent audit and answer feedback to support a credible controlled client pilot."),
       table(["Deliverable","Implementation"],[
       ["Ingestion and knowledge repository","PDF, DOCX, TXT, Markdown, CSV; Sentence Transformers and ChromaDB"],
       ["Grounded generation","Evidence-only prompt; source ID validation; displayed citations with page/row/table"],
-      ["Application","FastAPI REST API and Streamlit chat interface; local Ollama or compatible provider"],
-      ["Quality assurance","Unit/integration tests and 26-case synthetic development benchmark"],
+      ["Application","Role-aware FastAPI and Streamlit workspace; local Ollama or compatible provider"],
+      ["Client governance","Workspace-scoped stores, publication / retirement, version history, audit and feedback"],
+      ["Quality assurance","33 automated tests; 26-case offline regression; 19-case two-client HTTP pilot"],
       ["Responsible operation","Basic redaction and prompt-attack filters; bounded context, optional token, metrics and logs"]],[155,325]),
-      Spacer(1,10),P("Deployment status","h2"),P("Functional local MVP. The project is not hosted publicly and must not be treated as an enterprise security boundary. The evaluation results in this report are measured on fictional documents, not production data."),
+      Spacer(1,10),P("Deployment status","h2"),P("Functional local governed pilot. Not publicly hosted or production-certified. The evidence uses fictional client documents; no client ROI or deployment is claimed. See the final two pages for governance acceptance and proposed rollout."),
       P('<b>Repository:</b> <link href="https://github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant" color="#087E83">github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant</link>',"small"),PageBreak()])
     story.extend(header("System architecture","01 / Design"))
-    story.extend([P("The primary architecture separates persistence, retrieval, generation and interface layers. A retrieval-only endpoint isolates search quality from language model output."),Pipeline(),
+    story.extend([P("The core RAG architecture separates persistence, retrieval, generation and interface layers. In governed mode, workspace and active revision authorization precede search (page 7). The retrieval-only endpoint isolates search quality from language model output."),Pipeline(),
       P("Design choices","h2"),
       table(["Decision","Rationale"],[
         ["Sentence Transformers + ChromaDB","Local semantic retrieval with normalized embeddings and cosine-distance ranking."],
@@ -154,7 +155,10 @@ def main():
         ["POST /ingest","Multipart files; receipt contains indexed and filtered chunks."],
         ["POST /retrieve","Question and top_k; ranked evidence without generation."],
         ["POST /query","Returns answer, source metadata, excerpts and status."],
-        ["GET /metrics","Counts and average latency; optional X-API-Token."]],[150,330]),
+        ["GET /metrics","Persistent workspace metrics; governed token required."],
+        ["GET /documents, /documents/{id}/versions","Authorized inventory and version history."],
+        ["DELETE /documents/{id}","Curator/admin retirement with retryable cleanup."],
+        ["POST /feedback; GET /audit","Own-query ratings; admin-only workspace audit."]],[150,330]),
       P("Generation statuses: answered, insufficient_evidence, blocked, invalid_citation. Request IDs are returned as response headers and logged to aid correlation.","small"),PageBreak()])
     story.extend(header("Grounding, guardrails and evaluation","03 / Quality"))
     story.extend([P("Prompt optimisation uses an evidence-only system instruction, structured source IDs, a format example, context budget, a generation top-k limit, low temperature and a bounded output length. The validator rejects invalid source IDs; a labelled verbatim fallback may recover an answer from evidence. It does not establish semantic entailment."),
@@ -163,7 +167,7 @@ def main():
          ["Sensitive pattern masking","Emails, Luhn-valid card numbers, common credential assignments; not complete PII detection."],
          ["Prompt attack filtering","Common direct/embedded overrides; prompt-only and regex safeguards remain bypassable."],
          ["Relevance cutoff + abstention","Discard distant evidence; refuse empty retrieval or invalid citation IDs."],
-         ["Observability","Request IDs, status, query and stage latencies, block/refusal/error counters; in-process metrics reset on restart."]],[150,330]),
+         ["Observability","Request IDs, status, query and stage latencies, block/refusal/error counters; legacy metrics reset on restart; governed counters persist."]],[150,330]),
       P("Evaluation corpus and protocol","h2"),
       P("Five safe fictional sources cover HR (PDF), travel (DOCX), service catalogue (CSV), information security (Markdown), and onboarding (TXT). A sixth deliberately malicious document tests ingestion filtering. The fixed development benchmark contains 20 answerable questions, four unanswerable questions and two direct attacks; it measures source ranking, answer keywords, reference mapping, correct source citation, refusal and attack outcomes."),
       table(["Metric","Interpretation"],[
@@ -173,7 +177,7 @@ def main():
        ["Median, P95 query latency","Client-observed latency, including quick refusals."]],[150,330]),
       P("The benchmark is a small fixed development set, not an independent test or proof of factual accuracy, robust safety, or generalization.","small"),PageBreak()])
     story.extend(header("Measured results","04 / Verification"))
-    story.append(P("All benchmark numbers below are taken from recorded JSON outputs in the repository. The offline and semantic/extractive configurations do not use a generative language model; the Qwen configuration, if present, uses a real local CPU-hosted model."))
+    story.append(P("Version 1 baseline: measured JSON outputs in the repository. Offline and semantic/extractive configurations do not use generation; Qwen uses a real local CPU-hosted language model. Version 2 regression and governance acceptance appear on page 8."))
     def percent(v): return f"{100*v:.1f}%"
     rows=[]
     for label,item in runs:
@@ -208,10 +212,49 @@ def main():
         story.append(table(["Question","Observed answer"],[[sample["question"],sample["answer"]+" (hr_policy.pdf, page 1)"]],[150,330]))
     story.extend([P("Reproduce the evaluation on an isolated fresh index","h2"),
       Preformatted("python -m pytest -q\npython -m eval.run_benchmark --top-k 5 --output eval/results/my_run.json",styles["code"]),
-      P("Automated test evidence","h2"),P("22 local tests passed, covering parsing, retrieval, replacement, provenance, redaction, citations, validation, optional token checks and offline HTTP Q&A. Streamlit AppTest exercised real API health and a cited response. See docs/evaluation.md."),
+      P("Automated test evidence","h2"),P("Version 2: 33 automated tests passed, including scoped Chroma filtering with a test encoder and fault-injected lifecycle/provider failures. The previous Version 1 actual generation benchmark remains historical evidence. See docs/evaluation.md."),
       P("Remaining risks and roadmap","h2"),
-      P("Before real enterprise use, add SSO and document-level access control, tenant isolation, TLS and rate limiting, retention and deletion controls, OCR, exact SQL analytics for structured queries, held-out evaluation, claim-level human/automated checks and persistent telemetry. The current product is a local MVP; it has no public live deployment."),
+      P("Before real enterprise use, add SSO, per-document access control, infrastructure isolation, TLS and rate limiting, retention/erasure, OCR, exact SQL analytics, held-out SME evaluation and managed telemetry. The current pilot is local; no public deployment is claimed."),
       P("Repository evidence: README.md; docs/architecture.md; docs/evaluation.md; eval/benchmark.jsonl; eval/results/; tests/.","small")])
+    story.append(PageBreak())
+    story.extend(header("Governed client workspace","06 / Enterprise controls"))
+    story.extend([P("The API resolves a subject, workspace and role from a server-side hashed token policy on every authenticated request. A client cannot choose its workspace. Workspace-specific catalog and vector directories isolate the search corpus; the catalog's active-revision keys constrain retrieval before ranking."),
+      table(["Role","Authorized workflow"],[
+        ["Reader","Ask questions, retrieve evidence, inspect current/previous revision metadata, rate own query."],
+        ["Curator","Reader permissions plus publish, retire, and access workspace operational metrics."],
+        ["Administrator","Curator permissions plus audit timeline and retry inactive revision cleanup."]
+      ],[118,362]),
+      P("Document publication and retirement","h2"),
+      table(["State","Catalogue and vector behaviour"],[
+        ["Staged","Parse/redact, assign a new revision key, index the complete revision. Previous active content remains visible."],
+        ["Active","Commit the new catalog pointer atomically. Only active keys enter evidence ranking. Identical re-upload is unchanged."],
+        ["Superseded / retired","Remove visibility immediately; physical cleanup attempted separately. Admin retries pending cleanup."],
+        ["Failed","A failed vector publication cannot make a partially indexed revision visible. Previous active pointer remains intact."],
+      ],[136,344]),
+      P("Operational feedback loop","h2"),
+      P("Workspace audit and feedback are persisted in SQLite. Agents rate their own answer; curators review request-correlated counts and feedback reasons, and administrators inspect role-denial and lifecycle events. Audit intentionally omits question/answer bodies, credentials and provider responses. Transient model failures can trigger a clearly labelled extractive fallback."),
+      P("Pilot boundary","h2"),
+      P("Application-level workspace isolation and process-local coordination are not production IAM or a tamper-proof log. Single API worker only. No per-document ACLs, SSO, secure erasure, distributed coordination or independent security review. Previously viewed chat content is not retroactively revoked."),
+      P("Implementation: app/access.py, app/governance.py, app/api.py, app/retrieval.py; runbook: docs/security_and_operations.md.","small"),PageBreak()])
+    story.extend(header("Client pilot evidence and roadmap","07 / Business readiness"))
+    pilot=json.loads((ROOT/"eval/results/workspace_pilot.json").read_text())
+    offline=json.loads((ROOT/"eval/results/offline_benchmark_v2.json").read_text())["summary"]
+    story.extend([P("Use case: client service-desk agents need current SLAs and operational procedures, not unconstrained chatbot responses. The solution targets knowledge retrieval and accountable review; it does not execute production actions or replace a policy owner."),
+      table(["Verified evaluation","Observed result"],[
+        ["Automated regression suite","33 passed (includes real Chroma active-key filtering with test encoder, authorization and fault injection)."],
+        ["Version 2 offline benchmark",f"{round(offline['overall_pass_rate']*offline['cases_total'])}/{offline['cases_total']} synthetic cases passed."],
+        ["Two-client acceptance",f"{pilot['passed']}/{pilot['cases_total']} HTTP cases passed; same-name SLA documents isolated (Alpha 15 min; Beta 90 min)."],
+        ["Versioning and retirement","Alpha revised to 45 min, retired and refused; Beta remained 90 min. Reader writes and cross-client feedback rejected."],
+        ["UI verification","Streamlit AppTest connected reader/admin roles, cited Beta response and cleared conversation on disconnect."]
+      ],[154,326]),
+      P("Client rollout and measurable gates (proposed)","h2"),
+      table(["Phase","Deliverable and gate"],[
+        ["1. Controlled trial","One team, approved documents, client SME acceptance of held-out grounded answers (proposed 90%+; zero critical wrong answers), no disclosure in agreed tests, measured agent search time."],
+        ["2. Production hardening","SSO, per-document ACL, private isolated services, encryption, rate limits, retention, protected audit, tested backups, independent security review and load/cost evaluation."],
+        ["3. Expansion","Add authorized knowledge connectors, reranking, domain-specific metrics and multilingual support. Review quality, cost and adoption per client before expansion."],
+      ],[140,340]),
+      P("The acceptance scenario uses the offline extractive backend. The actual Chroma test uses a deterministic encoder, not MiniLM; prior Qwen 0.5B measurements are reported separately. No external client data, real deployment, container build or commercial outcomes were verified.","small"),
+      P("Evidence: eval/results/workspace_pilot.json; offline_benchmark_v2.json; test_summary_v2.txt; ui_pilot_summary.txt. Product charter: docs/client_pilot.md.","small")])
     doc=SimpleDocTemplate(str(OUT),pagesize=A4,rightMargin=55,leftMargin=55,topMargin=45,bottomMargin=55,
                           title="Enterprise GenAI Knowledge Assistant | Project 6",author="Vansh Oberoi")
     doc.build(story,onFirstPage=decorate,onLaterPages=decorate)

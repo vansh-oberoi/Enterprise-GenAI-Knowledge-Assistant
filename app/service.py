@@ -5,13 +5,13 @@ from threading import Lock
 from .config import CHUNK_SIZE, CHUNK_OVERLAP, TOP_K, MAX_DISTANCE, CONTEXT_CHAR_LIMIT, GENERATION_MODE, GENERATION_TOP_K, ENABLE_EXTRACTIVE_FALLBACK
 from .ingestion import extract_file, chunk_units
 from .retrieval import get_store
-from .generation import generate_answer, extractive_answer
+from .generation import generate_answer, extractive_answer, ProviderUnavailable
 from .guardrails import is_prompt_attack, redact_sensitive, validate_answer, BLOCKED, REFUSAL
 
 logger = logging.getLogger(__name__)
 METRICS = {'queries': 0, 'errors': 0, 'total_latency_ms': 0.0, 'ingested_chunks': 0,
            'blocked_queries': 0, 'refused_queries': 0, 'filtered_chunks': 0,
-           'total_retrieval_ms': 0.0, 'total_generation_ms': 0.0, 'fallback_answers': 0}
+           'total_retrieval_ms': 0.0, 'total_generation_ms': 0.0, 'fallback_answers': 0, 'provider_unavailable': 0}
 _lock = Lock()
 
 
@@ -30,11 +30,8 @@ def metrics_snapshot():
     return snapshot
 
 
-def ingest_documents(files: list[tuple[str, bytes]]) -> dict:
-    store = get_store()
-    file_results = []
-    total = 0
-    # Parse every file first to avoid partially ingesting a batch on a parse error.
+def prepare_documents(files: list[tuple[str, bytes]]) -> list:
+    """Parse, redact and validate all inputs before mutating an index."""
     prepared = []
     for filename, content in files:
         filename = redact_sensitive(Path(filename.replace("\\", "/")).name)
@@ -44,7 +41,14 @@ def ingest_documents(files: list[tuple[str, bytes]]) -> dict:
         chunks = chunk_units(filename, units, CHUNK_SIZE, CHUNK_OVERLAP)
         safe_chunks = [chunk for chunk in chunks if not is_prompt_attack(chunk['text'])]
         prepared.append((filename, units, chunks, safe_chunks))
-    for filename, units, chunks, safe_chunks in prepared:
+    return prepared
+
+
+def ingest_documents(files: list[tuple[str, bytes]]) -> dict:
+    store = get_store()
+    file_results = []
+    total = 0
+    for filename, units, chunks, safe_chunks in prepare_documents(files):
         if not safe_chunks:
             file_results.append({'filename': filename, 'units': len(units), 'chunks_indexed': 0,
                                  'chunks_filtered': len(chunks), 'warning': 'No safe extractable text; prior index unchanged.'})
@@ -60,11 +64,14 @@ def ingest_documents(files: list[tuple[str, bytes]]) -> dict:
     return {'files': file_results, 'total_chunks_indexed': total}
 
 
-def retrieve_evidence(question: str, top_k: int = TOP_K) -> list[dict]:
+def retrieve_evidence(question: str, top_k: int = TOP_K, *, store=None, active_keys=None) -> list[dict]:
     """Return ranked evidence after relevance and basic safety filtering."""
     if is_prompt_attack(question):
         return []
-    hits = get_store().search(redact_sensitive(question), top_k=top_k)
+    if active_keys is not None and not active_keys:
+        return []
+    store = store if store is not None else get_store()
+    hits = store.search(redact_sensitive(question), top_k=top_k, **({'active_keys': active_keys} if active_keys is not None else {}))
     results = []
     used = 0
     for h in hits:
@@ -89,13 +96,16 @@ def format_sources(hits, ids=None):
         source = {'citation': f'S{index}', 'source': redact_sensitive(metadata.get('source', 'unknown')),
                   'page': metadata.get('page'), 'row': metadata.get('row'),
                   'distance': hit.get('distance'), 'excerpt': hit['text']}
+        for key in ('document_id', 'version'):
+            if key in metadata:
+                source[key] = metadata[key]
         if metadata.get('table') is not None:
             source['table'] = metadata['table']
         sources.append(source)
     return sources
 
 
-def answer_question(question: str, top_k: int = TOP_K) -> dict:
+def answer_question(question: str, top_k: int = TOP_K, *, store=None, active_keys=None) -> dict:
     started = time.perf_counter()
     increment('queries')
     try:
@@ -103,7 +113,7 @@ def answer_question(question: str, top_k: int = TOP_K) -> dict:
             increment('blocked_queries')
             return {'answer': BLOCKED, 'sources': [], 'status': 'blocked', 'answer_method': 'none'}
         retrieval_start = time.perf_counter()
-        hits = retrieve_evidence(question, top_k=top_k)
+        hits = retrieve_evidence(question, top_k=top_k, store=store, active_keys=active_keys)
         increment('total_retrieval_ms', (time.perf_counter()-retrieval_start)*1000)
         if not hits:
             increment('refused_queries')
@@ -111,11 +121,21 @@ def answer_question(question: str, top_k: int = TOP_K) -> dict:
         generation_start = time.perf_counter()
         safe_question = redact_sensitive(question)
         generation_hits = hits[:GENERATION_TOP_K] if GENERATION_MODE == 'llm' else hits
-        answer = generate_answer(safe_question, generation_hits)
-        increment('total_generation_ms', (time.perf_counter()-generation_start)*1000)
-        answer, status, ids = validate_answer(answer, len(generation_hits))
+        fallback_reason = None
+        try:
+            answer = generate_answer(safe_question, generation_hits)
+            answer, status, ids = validate_answer(answer, len(generation_hits))
+        except ProviderUnavailable:
+            increment('provider_unavailable')
+            if GENERATION_MODE != 'llm' or not ENABLE_EXTRACTIVE_FALLBACK:
+                raise
+            answer, status, ids = REFUSAL, 'invalid_citation', set()
+            fallback_reason = 'provider_unavailable'
+        finally:
+            increment('total_generation_ms', (time.perf_counter()-generation_start)*1000)
         method = 'llm' if GENERATION_MODE == 'llm' else 'extractive'
         if status == 'invalid_citation' and GENERATION_MODE == 'llm' and ENABLE_EXTRACTIVE_FALLBACK:
+            fallback_reason = fallback_reason or 'invalid_citation'
             fallback, fallback_status, fallback_ids = validate_answer(extractive_answer(safe_question, hits), len(hits))
             if fallback_status == 'answered':
                 answer, status, ids = fallback, fallback_status, fallback_ids
@@ -127,10 +147,10 @@ def answer_question(question: str, top_k: int = TOP_K) -> dict:
             method = 'none'
         if status != 'answered':
             increment('refused_queries')
-        return {'answer': answer, 'sources': format_sources(hits, ids), 'status': status, 'answer_method': method}
-    except Exception:
+        return {'answer': answer, 'sources': format_sources(hits, ids), 'status': status, 'answer_method': method, **({'fallback_reason': fallback_reason} if fallback_reason else {})}
+    except Exception as exc:
         increment('errors')
-        logger.exception('query_failed')
+        logger.error('query_failed error_type=%s', type(exc).__name__)
         raise
     finally:
         elapsed = (time.perf_counter() - started) * 1000

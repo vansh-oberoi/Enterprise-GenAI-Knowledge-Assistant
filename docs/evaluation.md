@@ -47,3 +47,14 @@ There were no failed proxy checks on this fixed development set. This does not e
 - [Local automated tests](../eval/results/test_summary.txt): 22 passed.
 - Streamlit AppTest exercised actual API health and a cited chat response in offline mode.
 - See [demo walkthrough](demo.md) for observed examples and launch instructions.
+
+## Version 2 — governed client pilot verification
+
+The previous generative/semantic measurements above are the Version 1 development baseline. The Version 2 scoped query flow preserves the existing RAG generation contract and adds governance before retrieval. It was verified through:
+
+- [Re-run of the fixed 26-case offline benchmark](../eval/results/offline_benchmark_v2.json).
+- [Version 2 automated test results](../eval/results/test_summary_v2.txt), including identity revocation, same-name cross-workspace documents, reader role denial, version idempotency, failed publication, partial cleanup failure, persisted audit and feedback, actual Chroma active-key predicates using a deterministic test encoder, and provider outage fallback with fault injection.
+- [Two-client HTTP pilot](../eval/results/workspace_pilot.json): 19 synthetic checks, including same-name SLA isolation, publishing/replacement/retirement, feedback ownership, scoped metrics and audit.
+- [Streamlit UI smoke](../eval/results/ui_pilot_summary.txt): actual API authentication, reader role, cited Beta answer, disconnect and admin controls.
+
+The Version 2 HTTP/UI pilot used extractive generation and hashed lexical storage, not MiniLM or Qwen. The Chroma test exercises real persistent vector storage and query filtering but uses a deterministic test encoder, not MiniLM. The Version 1 actual model benchmark remains historical; no new actual model throughput or production accuracy is claimed. For real client acceptance criteria, see [pilot charter](client_pilot.md).

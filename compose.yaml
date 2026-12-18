@@ -1,0 +1,44 @@
+# Local-only governed pilot. Generate policy first; only the policy (hashes, not
+# bearer token values) is mounted into the API. Run as your host UID/GID.
+services:
+  api:
+    build: .
+    user: "${PILOT_UID:-10001}:${PILOT_GID:-10001}"
+    environment:
+      RETRIEVAL_BACKEND: sqlite-hash
+      GENERATION_MODE: extractive
+      MAX_DISTANCE: "0.82"
+      WORKSPACE_POLICY_FILE: /run/pilot/policy.json
+      CHROMA_DIR: /data
+    volumes:
+      - ./.local/pilot/workspace-policy.json:/run/pilot/policy.json:ro
+      - ./.local/container-data:/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  ui:
+    build: .
+    user: "${PILOT_UID:-10001}:${PILOT_GID:-10001}"
+    environment:
+      ASSISTANT_API_URL: http://api:8000
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+    command: ["python","-m","streamlit","run","app/ui.py","--server.address","0.0.0.0","--server.port","8501","--server.headless","true"]
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8501:8501"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

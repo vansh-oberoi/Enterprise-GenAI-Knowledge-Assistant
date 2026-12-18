@@ -1,0 +1,1 @@
+Streamlit AppTest against a running governed FastAPI service: initial connection, beta reader access, beta cited answer (90 minutes), reader controls, disconnect and clearing conversation, alpha admin operations and publish controls: PASS.
