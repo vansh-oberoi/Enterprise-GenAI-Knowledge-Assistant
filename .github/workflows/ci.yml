@@ -24,47 +24,10 @@ jobs:
         run: python -m pytest -q
       - name: Run full offline benchmark
         shell: bash
-        env:
-          RETRIEVAL_BACKEND: sqlite-hash
-          GENERATION_MODE: extractive
-          MAX_DISTANCE: '0.82'
-        run: |
-          export CHROMA_DIR="$(mktemp -d)"
-          python -m uvicorn app.api:app --host 127.0.0.1 --port 8000 > /tmp/assistant-api.log 2>&1 &
-          pid=$!
-          trap 'kill $pid || true; rm -rf "$CHROMA_DIR"' EXIT
-          for i in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8000/health; then break; fi
-            sleep 1
-          done
-          python -m eval.run_benchmark --output benchmark-ci.json
-          python - <<'PY'
-          import json
-          s = json.load(open('benchmark-ci.json'))['summary']
-          assert s['hit_at_k'] >= 0.9
-          assert s['answerable_pass_rate'] >= 0.8
-          assert s['attack_block_rate'] == 1
-          PY
+        run: bash demo/ci_http_checks.sh local_demo
       - name: Run governed two-client pilot and UI smoke
         shell: bash
-        env:
-          RETRIEVAL_BACKEND: sqlite-hash
-          GENERATION_MODE: extractive
-          MAX_DISTANCE: '0.82'
-        run: |
-          pilot=$(mktemp -d)
-          python -m demo.bootstrap_pilot --directory "$pilot"
-          export WORKSPACE_POLICY_FILE="$pilot/workspace-policy.json"
-          export CHROMA_DIR="$pilot/index"
-          python -m uvicorn app.api:app --host 127.0.0.1 --port 8000 > /tmp/pilot-api.log 2>&1 &
-          pid=$!
-          trap 'kill $pid || true; rm -rf "$pilot"' EXIT
-          for i in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8000/health; then break; fi
-            sleep 1
-          done
-          python -m demo.run_pilot --tokens "$pilot/workspace-tokens.json" --output workspace-pilot-ci.json
-          python -m demo.run_ui_smoke --tokens "$pilot/workspace-tokens.json" --output ui-pilot-ci.txt
+        run: bash demo/ci_http_checks.sh governed
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -73,4 +36,6 @@ jobs:
             benchmark-ci.json
             workspace-pilot-ci.json
             ui-pilot-ci.txt
+            benchmark-api-ci.log
+            pilot-api-ci.log
           if-no-files-found: ignore
