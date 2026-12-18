@@ -33,9 +33,13 @@ def metrics_snapshot():
 def prepare_documents(files: list[tuple[str, bytes]]) -> list:
     """Parse, redact and validate all inputs before mutating an index."""
     prepared = []
+    total_chars = 0
     for filename, content in files:
         filename = redact_sensitive(Path(filename.replace("\\", "/")).name)
         units = extract_file(filename, content)
+        total_chars += sum(len(unit['text']) for unit in units)
+        if total_chars > 4_000_000:
+            raise ValueError('Upload batch exceeds extracted text limit.')
         for unit in units:
             unit['text'] = redact_sensitive(unit['text'])
         chunks = chunk_units(filename, units, CHUNK_SIZE, CHUNK_OVERLAP)

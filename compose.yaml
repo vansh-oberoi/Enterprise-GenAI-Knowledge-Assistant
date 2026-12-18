@@ -5,6 +5,7 @@ services:
     build: .
     user: "${PILOT_UID:-10001}:${PILOT_GID:-10001}"
     environment:
+      DEPLOYMENT_PROFILE: hardened
       RETRIEVAL_BACKEND: sqlite-hash
       GENERATION_MODE: extractive
       MAX_DISTANCE: "0.82"
@@ -21,7 +22,7 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     healthcheck:
-      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3).close()"]
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready',timeout=3).close()"]
       interval: 10s
       timeout: 5s
       retries: 5

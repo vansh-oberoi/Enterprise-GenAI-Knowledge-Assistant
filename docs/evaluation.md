@@ -58,3 +58,12 @@ The previous generative/semantic measurements above are the Version 1 developmen
 - [Streamlit UI smoke](../eval/results/ui_pilot_summary.txt): actual API authentication, reader role, cited Beta answer, disconnect and admin controls.
 
 The Version 2 HTTP/UI pilot used extractive generation and hashed lexical storage, not MiniLM or Qwen. The Chroma test exercises real persistent vector storage and query filtering but uses a deterministic test encoder, not MiniLM. The Version 1 actual model benchmark remains historical; no new actual model throughput or production accuracy is claimed. For real client acceptance criteria, see [pilot charter](client_pilot.md).
+
+
+## Version 2.1 — hardened deployment regression
+
+The [recorded unit and integration run](../eval/results/test_summary_v21.txt) passed 46 tests. The [offline benchmark](../eval/results/offline_benchmark_v21.json) and [hardened two-client HTTP pilot](../eval/results/workspace_pilot_v21.json) passed all 26 and 19 cases respectively, with [Streamlit smoke verification](../eval/results/ui_pilot_summary_v21.txt).
+
+New checks exercise private writable data roots, fail-closed startup and readiness, the exclusive writer lock, streamed and declared request limits, validation-response privacy, per-identity quota and concurrent request shedding, malformed documents, archive/CSV/text extraction bounds, workspace chunk caps, cold-copy restore, and bounded SQL metrics. The real OpenAI SDK is also exercised against a synthetic local HTTP endpoint, including correct citations, invented citations, empty/citation-only responses, provider outages and credential failures.
+
+None of these tests measures semantic quality using a new live language model. Container verification has a separate CI job; review the actual CI result rather than assuming the image has been built or scanned. The native test suite does not establish commercial production readiness, independent penetration testing, cloud deployment or high availability.

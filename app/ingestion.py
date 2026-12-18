@@ -1,47 +1,83 @@
 from pathlib import Path
 from typing import Any
 import io
+import zipfile
 import pandas as pd
 import fitz
 from docx import Document
+from docx.opc.exceptions import PackageNotFoundError
+from lxml.etree import XMLSyntaxError
 
 SUPPORTED_EXTENSIONS = {'.pdf', '.docx', '.txt', '.md', '.csv'}
+MAX_TEXT_CHARS = 2_000_000
+MAX_UNITS = 10_000
+MAX_PDF_PAGES = 500
+MAX_DOCX_EXPANDED_BYTES = 64 * 1024 * 1024
+MAX_DOCX_MEMBERS = 2000
 
 def extract_file(filename: str, content: bytes) -> list[dict[str, Any]]:
+    """Return bounded text units; malformed inputs are client errors."""
+    try:
+        return _extract_file(filename, content)
+    except (fitz.FileDataError, fitz.EmptyFileError, zipfile.BadZipFile,
+            PackageNotFoundError, XMLSyntaxError, pd.errors.ParserError,
+            pd.errors.EmptyDataError, UnicodeError, KeyError) as exc:
+        raise ValueError("Malformed or unreadable document.") from exc
+
+
+def _extract_file(filename: str, content: bytes) -> list[dict[str, Any]]:
     """Extract text units while preserving page, table, or CSV-row provenance."""
     suffix = Path(filename).suffix.lower()
     if suffix not in SUPPORTED_EXTENSIONS:
         raise ValueError(f"Unsupported file type '{suffix}'. Supported: {', '.join(sorted(SUPPORTED_EXTENSIONS))}")
     units: list[dict[str, Any]] = []
+    extracted_chars = 0
+
+    def append_unit(text, metadata):
+        nonlocal extracted_chars
+        extracted_chars += len(text)
+        if extracted_chars > MAX_TEXT_CHARS or len(units) >= MAX_UNITS:
+            raise ValueError("Extracted document exceeds text/unit limits.")
+        units.append({"text": text, "metadata": metadata})
     if suffix == '.pdf':
         with fitz.open(stream=content, filetype='pdf') as pdf:
+            if pdf.needs_pass or len(pdf) > MAX_PDF_PAGES:
+                raise ValueError("Encrypted PDF or page limit exceeded.")
             for page_number, page in enumerate(pdf, start=1):
                 # Flatten visual line wraps inside text blocks while preserving block boundaries.
                 blocks = page.get_text('blocks', sort=True)
                 text = '\n\n'.join(' '.join(block[4].split()) for block in blocks
                                    if block[6] == 0 and block[4].strip()).strip()
                 if text:
-                    units.append({'text': text, 'metadata': {'page': page_number}})
+                    append_unit(text, {'page': page_number})
     elif suffix == '.docx':
+        # DOCX is a ZIP package; reject oversized expanded packages before
+        # passing them to the XML parser. This is a resource bound, not malware scanning.
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            members = archive.infolist()
+            if len(members) > MAX_DOCX_MEMBERS or sum(m.file_size for m in members) > MAX_DOCX_EXPANDED_BYTES:
+                raise ValueError("DOCX expanded package exceeds limit.")
         doc = Document(io.BytesIO(content))
         text = '\n'.join(p.text for p in doc.paragraphs if p.text.strip())
         if text:
-            units.append({'text': text, 'metadata': {}})
+            append_unit(text, {})
         for table_number, table in enumerate(doc.tables, start=1):
             rows = [' | '.join(cell.text.strip() for cell in row.cells) for row in table.rows]
             table_text = '\n'.join(rows).strip()
             if table_text:
-                units.append({'text': table_text, 'metadata': {'table': table_number}})
+                append_unit(table_text, {'table': table_number})
     elif suffix in {'.txt', '.md'}:
         text = content.decode('utf-8', errors='replace').strip()
         if text:
-            units.append({'text': text, 'metadata': {}})
+            append_unit(text, {})
     elif suffix == '.csv':
-        frame = pd.read_csv(io.BytesIO(content)).fillna('')
+        frame = pd.read_csv(io.BytesIO(content), nrows=MAX_UNITS + 1).fillna('')
+        if len(frame) > MAX_UNITS:
+            raise ValueError('CSV row limit exceeded.')
         for row_index, row in frame.iterrows():
             text = ' | '.join(f'{column}: {row[column]}' for column in frame.columns)
             if text.strip():
-                units.append({'text': text, 'metadata': {'row': int(row_index) + 2}})
+                append_unit(text, {'row': int(row_index) + 2})
     return units
 
 def chunk_units(filename: str, units: list[dict[str, Any]], chunk_size: int, overlap: int):

@@ -45,14 +45,16 @@ export MAX_DISTANCE=0.82
 export API_TOKEN=""
 export CHROMA_DIR="$scratch/index"
 export WORKSPACE_POLICY_FILE=""
+export DEPLOYMENT_PROFILE=demo
 if [[ "$mode" == governed ]]; then
   python -m demo.bootstrap_pilot --directory "$scratch"
   export WORKSPACE_POLICY_FILE="$scratch/workspace-policy.json"
+  export DEPLOYMENT_PROFILE=hardened
 fi
 
 api_url="http://127.0.0.1:$port"
 python -m uvicorn app.api:app --host 127.0.0.1 --port "$port" \
-  --timeout-graceful-shutdown 5 > "$log" 2>&1 &
+  --workers 1 --no-access-log --timeout-graceful-shutdown 5 > "$log" 2>&1 &
 pid=$!
 
 # Require the expected access mode, backend, and generation mode. An HTTP 200
@@ -64,8 +66,12 @@ for ((attempt=1; attempt<=30; attempt++)); do
     exit 1
   fi
   if health="$(curl --fail --silent --max-time 2 "$api_url/health")" &&
-    python -c 'import json,sys; h=json.loads(sys.argv[1]); sys.exit(0 if h.get("status") == "ok" and h.get("access_mode") == sys.argv[2] and h.get("retrieval_backend") == "sqlite-hash" and h.get("generation_mode") == "extractive" else 1)' "$health" "$mode" &&
+    python -c 'import json,sys; h=json.loads(sys.argv[1]); sys.exit(0 if h.get("status") == "ok" and h.get("access_mode") == sys.argv[2] and h.get("retrieval_backend") == "sqlite-hash" and h.get("generation_mode") == "extractive" and h.get("deployment_profile") == ("hardened" if sys.argv[2] == "governed" else "demo") else 1)' "$health" "$mode" &&
     kill -0 "$pid" 2>/dev/null; then
+    if ! curl --fail --silent --max-time 2 "$api_url/ready" >/dev/null; then
+      sleep 1
+      continue
+    fi
     echo "API ready ($mode): $health"
     ready=1
     break

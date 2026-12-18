@@ -1,7 +1,7 @@
 # Enterprise GenAI Knowledge Assistant
 
 Incedo NorthStar, January 2027 — Project 6  
-Vansh Oberoi | Individual project | v2.0
+Vansh Oberoi | Individual project | v2.1
 
 I started with a fairly practical problem: if an employee needs to check a company policy or a client procedure, how can they find the answer quickly and verify where it came from?
 
@@ -70,10 +70,10 @@ The bootstrap command creates two local files under `.local/pilot/`: a workspace
 Start the API in the first terminal:
 
 ```bash
-WORKSPACE_POLICY_FILE=.local/pilot/workspace-policy.json \
+DEPLOYMENT_PROFILE=hardened WORKSPACE_POLICY_FILE=.local/pilot/workspace-policy.json \
 RETRIEVAL_BACKEND=sqlite-hash GENERATION_MODE=extractive MAX_DISTANCE=0.82 \
 CHROMA_DIR=./chroma_db/governed-pilot \
-python -m uvicorn app.api:app --host 127.0.0.1 --port 8000 --workers 1
+python -m uvicorn app.api:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
 ```
 
 In a second terminal, activate the same virtual environment and start the UI:
@@ -150,21 +150,22 @@ Set `LLM_BASE_URL=http://127.0.0.1:8001/v1`, `LLM_API_KEY=local-demo`, `LLM_MODE
 A Dockerfile and Compose configuration are also included for the offline pilot. After generating the pilot credentials, on macOS or Linux with Docker installed:
 
 ```bash
-mkdir -p .local/container-data
+mkdir -p -m 700 .local/container-data
+chmod 700 .local/container-data
 PILOT_UID=$(id -u) PILOT_GID=$(id -g) docker compose up --build
 ```
 
-The API and UI are bound to localhost. The Compose configuration has not been built and tested in the evaluation environment. See the [operations runbook](docs/security_and_operations.md) for configuration details.
+The API and UI are bound to localhost, and Compose runs the API in hardened mode. A dedicated GitHub Actions job builds both services and checks API readiness, UI health and the two-client scenario. Docker was not available in my local evaluation environment; see [CI runs](https://github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant/actions) for the actual container result. See the [operations runbook](docs/security_and_operations.md) for configuration details.
 
 </details>
 
 ## Using the API
 
-The interactive API reference is available at [http://localhost:8000/docs](http://localhost:8000/docs) while the API is running.
+The interactive API reference is available at [http://localhost:8000/docs](http://localhost:8000/docs) in demo mode. The hardened profile disables public API documentation routes.
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /health`, `GET /me` | Service configuration and current identity |
+| `GET /health`, `GET /ready`, `GET /me` | Liveness, readiness and current identity |
 | `POST /ingest` | Upload and index documents |
 | `POST /retrieve`, `POST /query` | Retrieve evidence or answer a question |
 | `GET /documents`, `GET /documents/{id}/versions` | Document inventory and version history |
@@ -173,7 +174,7 @@ The interactive API reference is available at [http://localhost:8000/docs](http:
 | `GET /metrics`, `GET /audit` | Operational counters and scoped audit records |
 | `POST /maintenance/purge` | Retry cleanup of inactive revisions |
 
-In governed mode, all endpoints except health require the assigned `X-API-Token` header, and permissions are checked on the server. For example, after publishing a policy to Beta:
+In governed mode, all business endpoints (except public liveness/readiness probes) require the assigned `X-API-Token` header, and permissions are checked on the server. For example, after publishing a policy to Beta:
 
 ```bash
 TOKEN=$(python -c 'import json; print(json.load(open(".local/pilot/workspace-tokens.json"))["beta-reader"])')
@@ -190,7 +191,7 @@ Responses include a status such as `answered`, `insufficient_evidence`, `blocked
 
 | Check | Recorded result |
 |---|---:|
-| Automated regression tests | 33/33 passed |
+| Automated regression tests | 46/46 passed |
 | Offline RAG benchmark | 26/26 passed |
 | Two-client HTTP acceptance scenarios | 19/19 passed |
 | Streamlit UI smoke test | Passed |
@@ -202,19 +203,29 @@ An earlier MiniLM/Qwen 0.5B CPU experiment passed 26/26 cases: 10 of 20 answerab
 To run the same isolated checks used by GitHub Actions (macOS/Linux):
 
 ```bash
-python -m pip install -r requirements-demo.txt "chromadb>=0.5,<2.0"
+python -m pip install -r requirements-test.txt
 python -m pytest -q
 bash demo/ci_http_checks.sh local_demo
 bash demo/ci_http_checks.sh governed
 ```
 
-The scripts start fresh local APIs on separate ports, verify the expected access mode and shut down their servers when finished. See the [latest CI runs](https://github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant/actions), [evaluation methodology](docs/evaluation.md) and [raw results](eval/results).
+The scripts start fresh local APIs on separate ports, verify liveness, readiness and the expected profile, and shut down their servers when finished. The governed scenario now runs in hardened mode. See the [latest CI runs](https://github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant/actions), [evaluation methodology](docs/evaluation.md) and [raw results](eval/results).
+
+## Deployment hardening
+
+I added a separate hardened profile so that a client demonstration cannot silently fall back to unauthenticated local operation. The API requires a valid workspace policy and private writable storage at startup. A file lock prevents two hardened API processes from writing to the same data directory at once. Use one worker and do not run a demo process against that directory.
+
+The service also enforces request byte limits (including streamed bodies), per-identity request quotas, concurrent-request capacity, document extraction limits and workspace corpus limits. Malformed documents are rejected before publication. Readiness checks verify the identity policy and storage; they do not claim that a model provider is online. Validation responses avoid echoing submitted input.
+
+The hardened profile uses owner-only storage permissions on POSIX, disables public documentation routes and returns non-cacheable responses. A cold backup/restore test verifies document versions, scoped retrieval and audit history. The [operations runbook](docs/security_and_operations.md) gives the limits, recovery steps and deployment boundaries.
+
+Version 2.1 was tested against a simulated local OpenAI-compatible provider using the real SDK, including invalid citations and an HTTP 503 outage. This verifies the integration and fallback path, not the accuracy of a live model. Actual model measurements remain the earlier experiments.
 
 ## Where I would take it next
 
 I would start with a controlled trial involving one client team and approved documents. A subject-matter expert could review the answers and citations, while the team measures how much time employees spend looking for information before and after adoption.
 
-Before wider deployment, the main changes would be SSO, document-level access control, encrypted storage, retention and monitoring. AWS and Bedrock are possible deployment options. I'd also like to improve scanned PDF support, hybrid retrieval, handling of conflicting policies and evaluation on unseen questions. Integration with service desks could follow, with human approval for actions that change operational systems.
+Before wider deployment, the main changes would be SSO, document-level access control, TLS and gateway quotas, encrypted storage, retention, external monitoring and independent security testing. AWS and Bedrock are possible deployment options. I'd also like to improve scanned PDF support, hybrid retrieval, handling of conflicting policies and evaluation on unseen questions. Integration with service desks could follow, with human approval for actions that change operational systems.
 
 The [client pilot charter](docs/client_pilot.md) discusses these steps and proposed acceptance criteria in more detail.
 

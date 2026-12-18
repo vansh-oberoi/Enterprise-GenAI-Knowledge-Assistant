@@ -40,3 +40,19 @@ if not 1 <= GENERATION_TOP_K <= 10:
 
 # The governed pilot is opt-in. Legacy local/demo mode stays compatible.
 WORKSPACE_POLICY_FILE = os.getenv("WORKSPACE_POLICY_FILE", "").strip()
+
+# Explicit hardened local deployment profile. It never silently falls back to
+# unauthenticated demo access. External ingress/identity/TLS are still required.
+DEPLOYMENT_PROFILE = os.getenv("DEPLOYMENT_PROFILE", "demo").strip().lower()
+MAX_UPLOAD_REQUEST_BYTES = int(os.getenv("MAX_UPLOAD_REQUEST_BYTES", str(42 * 1024 * 1024)))
+MAX_JSON_REQUEST_BYTES = int(os.getenv("MAX_JSON_REQUEST_BYTES", str(64 * 1024)))
+MAX_INFLIGHT_REQUESTS = int(os.getenv("MAX_INFLIGHT_REQUESTS", "16"))
+REQUESTS_PER_MINUTE = int(os.getenv("REQUESTS_PER_MINUTE", "120"))
+if DEPLOYMENT_PROFILE not in {"demo", "hardened"}:
+    raise ValueError("DEPLOYMENT_PROFILE must be demo or hardened")
+if not 1024 <= MAX_UPLOAD_REQUEST_BYTES <= 220 * 1024 * 1024:
+    raise ValueError("Invalid upload request byte limit")
+if not 1024 <= MAX_JSON_REQUEST_BYTES <= 1024 * 1024:
+    raise ValueError("Invalid JSON request byte limit")
+if not 1 <= MAX_INFLIGHT_REQUESTS <= 128 or not 1 <= REQUESTS_PER_MINUTE <= 10000:
+    raise ValueError("Invalid request capacity/rate limits")

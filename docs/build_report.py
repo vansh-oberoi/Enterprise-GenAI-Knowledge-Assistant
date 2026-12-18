@@ -117,18 +117,18 @@ def main():
     runs=report_rows()
     story=[]
     story.extend([Spacer(1,22),P("INCEDO NORTHSTAR · JANUARY 2027","small"),P("Enterprise GenAI<br/>Knowledge Assistant","title"),
-      P("Project 6 | Governed client pilot and technical evaluation","subtitle"),
+      P("Project 6 | Hardened local pilot and technical evaluation","subtitle"),
       P("<b>Prepared by:</b> Vansh Oberoi · Individual project<br/><b>Review date:</b> 18 December 2026"),
       Spacer(1,12),P("Executive summary","h2"),
-      P("The assistant enables service-desk and enterprise knowledge teams to query approved client documents without retraining a foundation model. RAG retrieves evidence and returns concise cited answers. Version 2 adds server-enforced workspace roles, revision-controlled publication and retirement, persistent audit and answer feedback to support a credible controlled client pilot."),
+      P("The assistant enables service-desk and enterprise knowledge teams to query approved client documents without retraining a foundation model. RAG retrieves evidence and returns concise cited answers. Version 2.1 combines server-enforced workspace roles, revision-controlled publication and retirement, persistent audit and answer feedback with a hardened local deployment profile."),
       table(["Deliverable","Implementation"],[
       ["Ingestion and knowledge repository","PDF, DOCX, TXT, Markdown, CSV; Sentence Transformers and ChromaDB"],
       ["Grounded generation","Evidence-only prompt; source ID validation; displayed citations with page/row/table"],
       ["Application","Role-aware FastAPI and Streamlit workspace; local Ollama or compatible provider"],
       ["Client governance","Workspace-scoped stores, publication / retirement, version history, audit and feedback"],
-      ["Quality assurance","33 automated tests; 26-case offline regression; 19-case two-client HTTP pilot"],
-      ["Responsible operation","Basic redaction and prompt-attack filters; bounded context, optional token, metrics and logs"]],[155,325]),
-      Spacer(1,10),P("Deployment status","h2"),P("Functional local governed pilot. Not publicly hosted or production-certified. The evidence uses fictional client documents; no client ROI or deployment is claimed. See the final two pages for governance acceptance and proposed rollout."),
+      ["Quality assurance","46 automated tests; 26-case offline regression; 19-case hardened two-client HTTP pilot"],
+      ["Responsible operation","Basic redaction and prompt-attack filters; bounded requests, workspace tokens, metrics and logs"]],[155,325]),
+      Spacer(1,10),P("Deployment status","h2"),P("Functional local governed pilot. Not publicly hosted or production-certified. The evidence uses fictional client documents; no client ROI or deployment is claimed. See the final sections for governance, rollout and operational hardening."),
       P('<b>Repository:</b> <link href="https://github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant" color="#087E83">github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant</link>',"small"),PageBreak()])
     story.extend(header("System architecture","01 / Design"))
     story.extend([P("The core RAG architecture separates persistence, retrieval, generation and interface layers. In governed mode, workspace and active revision authorization precede search (page 7). The retrieval-only endpoint isolates search quality from language model output."),Pipeline(),
@@ -177,7 +177,7 @@ def main():
        ["Median, P95 query latency","Client-observed latency, including quick refusals."]],[150,330]),
       P("The benchmark is a small fixed development set, not an independent test or proof of factual accuracy, robust safety, or generalization.","small"),PageBreak()])
     story.extend(header("Measured results","04 / Verification"))
-    story.append(P("Version 1 baseline: measured JSON outputs in the repository. Offline and semantic/extractive configurations do not use generation; Qwen uses a real local CPU-hosted language model. Version 2 regression and governance acceptance appear on page 8."))
+    story.append(P("Version 1 baseline: measured JSON outputs in the repository. Offline and semantic/extractive configurations do not use generation; Qwen uses a real local CPU-hosted language model. Version 2.1 regression and governance acceptance appear in the final sections."))
     def percent(v): return f"{100*v:.1f}%"
     rows=[]
     for label,item in runs:
@@ -211,10 +211,10 @@ def main():
     if sample:
         story.append(table(["Question","Observed answer"],[[sample["question"],sample["answer"]+" (hr_policy.pdf, page 1)"]],[150,330]))
     story.extend([P("Reproduce the evaluation on an isolated fresh index","h2"),
-      Preformatted("python -m pytest -q\npython -m eval.run_benchmark --top-k 5 --output eval/results/my_run.json",styles["code"]),
-      P("Automated test evidence","h2"),P("Version 2: 33 automated tests passed, including scoped Chroma filtering with a test encoder and fault-injected lifecycle/provider failures. The previous Version 1 actual generation benchmark remains historical evidence. See docs/evaluation.md."),
+      Preformatted("pip install -r requirements-test.txt\npython -m pytest -q\npython -m eval.run_benchmark --top-k 5 --output eval/results/my_run.json",styles["code"]),
+      P("Automated test evidence","h2"),P("Version 2.1: 46 automated tests passed, including scoped Chroma filtering, fault-injected lifecycle/provider failures, hardened request controls and a cold-copy restore. The earlier actual model benchmark remains historical."),
       P("Remaining risks and roadmap","h2"),
-      P("Before real enterprise use, add SSO, per-document access control, infrastructure isolation, TLS and rate limiting, retention/erasure, OCR, exact SQL analytics, held-out SME evaluation and managed telemetry. The current pilot is local; no public deployment is claimed."),
+      P("Before real enterprise use, add SSO, per-document access control, infrastructure isolation, TLS and gateway quotas, retention/erasure, OCR, exact SQL analytics, held-out SME evaluation and managed telemetry. The current pilot is local; no public deployment is claimed."),
       P("Repository evidence: README.md; docs/architecture.md; docs/evaluation.md; eval/benchmark.jsonl; eval/results/; tests/.","small")])
     story.append(PageBreak())
     story.extend(header("Governed client workspace","06 / Enterprise controls"))
@@ -237,12 +237,12 @@ def main():
       P("Application-level workspace isolation and process-local coordination are not production IAM or a tamper-proof log. Single API worker only. No per-document ACLs, SSO, secure erasure, distributed coordination or independent security review. Previously viewed chat content is not retroactively revoked."),
       P("Implementation: app/access.py, app/governance.py, app/api.py, app/retrieval.py; runbook: docs/security_and_operations.md.","small"),PageBreak()])
     story.extend(header("Client pilot evidence and roadmap","07 / Business readiness"))
-    pilot=json.loads((ROOT/"eval/results/workspace_pilot.json").read_text())
-    offline=json.loads((ROOT/"eval/results/offline_benchmark_v2.json").read_text())["summary"]
+    pilot=json.loads((ROOT/"eval/results/workspace_pilot_v21.json").read_text())
+    offline=json.loads((ROOT/"eval/results/offline_benchmark_v21.json").read_text())["summary"]
     story.extend([P("Use case: client service-desk agents need current SLAs and operational procedures, not unconstrained chatbot responses. The solution targets knowledge retrieval and accountable review; it does not execute production actions or replace a policy owner."),
       table(["Verified evaluation","Observed result"],[
-        ["Automated regression suite","33 passed (includes real Chroma active-key filtering with test encoder, authorization and fault injection)."],
-        ["Version 2 offline benchmark",f"{round(offline['overall_pass_rate']*offline['cases_total'])}/{offline['cases_total']} synthetic cases passed."],
+        ["Automated regression suite","46 passed (includes actual Chroma filtering with test encoder, authorization, hardening and fault injection)."],
+        ["Version 2.1 offline benchmark",f"{round(offline['overall_pass_rate']*offline['cases_total'])}/{offline['cases_total']} synthetic cases passed."],
         ["Two-client acceptance",f"{pilot['passed']}/{pilot['cases_total']} HTTP cases passed; same-name SLA documents isolated (Alpha 15 min; Beta 90 min)."],
         ["Versioning and retirement","Alpha revised to 45 min, retired and refused; Beta remained 90 min. Reader writes and cross-client feedback rejected."],
         ["UI verification","Streamlit AppTest connected reader/admin roles, cited Beta response and cleared conversation on disconnect."]
@@ -250,11 +250,26 @@ def main():
       P("Client rollout and measurable gates (proposed)","h2"),
       table(["Phase","Deliverable and gate"],[
         ["1. Controlled trial","One team, approved documents, client SME acceptance of held-out grounded answers (proposed 90%+; zero critical wrong answers), no disclosure in agreed tests, measured agent search time."],
-        ["2. Production hardening","SSO, per-document ACL, private isolated services, encryption, rate limits, retention, protected audit, tested backups, independent security review and load/cost evaluation."],
+        ["2. Production hardening","SSO, per-document ACL, private isolated services, encryption, gateway quotas, retention, protected audit, managed backups, independent security review and load/cost evaluation."],
         ["3. Expansion","Add authorized knowledge connectors, reranking, domain-specific metrics and multilingual support. Review quality, cost and adoption per client before expansion."],
       ],[140,340]),
-      P("The acceptance scenario uses the offline extractive backend. The actual Chroma test uses a deterministic encoder, not MiniLM; prior Qwen 0.5B measurements are reported separately. No external client data, real deployment, container build or commercial outcomes were verified.","small"),
-      P("Evidence: eval/results/workspace_pilot.json; offline_benchmark_v2.json; test_summary_v2.txt; ui_pilot_summary.txt. Product charter: docs/client_pilot.md.","small")])
+      P("The acceptance scenario uses the offline extractive backend. The actual Chroma test uses a deterministic encoder, not MiniLM; prior Qwen 0.5B measurements are reported separately. No external client data, commercial outcomes or real deployment were verified.","small"),
+      P("Evidence: eval/results/workspace_pilot_v21.json; offline_benchmark_v21.json; test_summary_v21.txt; ui_pilot_summary_v21.txt. Product charter: docs/client_pilot.md.","small")])
+    story.append(PageBreak())
+    story.extend(header("Hardened deployment profile","08 / Operational readiness"))
+    story.extend([P("The hardened profile is intended for a controlled local or private pilot. It is deliberately distinct from the permissive demo profile: the service will not start without a valid policy, a private writable data root and an exclusive writer lock."),
+      table(["Control","Implemented behaviour"],[
+        ["Startup and health","Liveness and readiness are separate. Readiness validates policy and writable storage; it does not assert model availability."],
+        ["Request capacity","42 MiB multipart / 64 KiB other-request limits; 16 concurrent requests; 120 per identity per minute. Overflow returns 413, 503 or 429."],
+        ["Ingestion and storage","Malformed files rejected; compressed DOCX, PDF pages, CSV rows, extracted text and active chunks bounded."],
+        ["Privacy and recovery","Owner-only POSIX storage, non-cacheable responses, sanitized validation errors, local writer lock and verified stopped-service SQLite restore."],
+        ["Provider and observability","Real SDK against simulated local HTTP provider: bad citations, outage and credential error; bounded lexical ranking and SQL aggregate metrics."]
+      ],[142,338]),
+      P("Verification","h2"),
+      P("46 automated tests, 26 offline benchmark cases, 19 hardened HTTP cases and Streamlit smoke all passed in the native evaluation. GitHub Actions includes a separate Compose build and health/pilot verification job; consult the workflow result."),
+      P("Remaining deployment gates","h2"),
+      P("External TLS ingress, anonymous and distributed quotas, SSO/MFA, tenant-level infrastructure separation, document ACLs, encrypted managed storage, retention and protected audit, independent security assessment, approved corpus and held-out quality, live-model cost/load tests and recovery drills. The current local profile is not a production security certification."),
+      P("Runbook: docs/security_and_operations.md. Implementation: app/runtime.py, app/api.py, app/ingestion.py; tests/test_hardening.py and tests/test_provider_protocol.py.","small")])
     doc=SimpleDocTemplate(str(OUT),pagesize=A4,rightMargin=55,leftMargin=55,topMargin=45,bottomMargin=55,
                           title="Enterprise GenAI Knowledge Assistant | Project 6",author="Vansh Oberoi")
     doc.build(story,onFirstPage=decorate,onLaterPages=decorate)

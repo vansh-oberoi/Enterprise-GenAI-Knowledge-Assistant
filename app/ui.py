@@ -81,7 +81,7 @@ with st.sidebar:
         st.session_state.identity=identity
         st.subheader(identity["workspace"])
         st.caption(f'{identity["subject"]} · {identity["role"].title()}')
-        if st.button("Disconnect",use_container_width=True):
+        if st.button("Disconnect",width="stretch"):
             reset_session()
             st.rerun()
     else:
@@ -93,7 +93,7 @@ with st.sidebar:
         st.info("Extractive mode: verbatim evidence, not a generative model.")
     st.divider()
     top_k=st.slider("Evidence chunks",1,10,5)
-    if st.button("Clear conversation",use_container_width=True):
+    if st.button("Clear conversation",width="stretch"):
         st.session_state.messages=[]
         st.rerun()
     st.caption("Only upload authorized, non-sensitive data to this pilot.")
@@ -200,11 +200,11 @@ with tabs[1]:
         try:
             documents=request("GET","/documents",timeout=10)["documents"]
             if documents:
-                st.dataframe([{k:v for k,v in d.items() if k!="document_id"} for d in documents],hide_index=True,use_container_width=True)
+                st.dataframe([{k:v for k,v in d.items() if k!="document_id"} for d in documents],hide_index=True,width="stretch")
                 by_label={f'{d["filename"]} · {d["state"]} · v{d["version"]}':d for d in documents}
                 selection=st.selectbox("Inspect revision history",list(by_label))
                 doc=by_label[selection]
-                st.dataframe(request("GET",f"/documents/{doc['document_id']}/versions")["versions"],hide_index=True,use_container_width=True)
+                st.dataframe(request("GET",f"/documents/{doc['document_id']}/versions")["versions"],hide_index=True,width="stretch")
                 if "retire" in permissions and doc["state"]=="active":
                     confirmed=st.checkbox("I understand retiring makes this document unavailable to future answers.",key=f"retire_{doc['document_id']}")
                     if st.button("Retire selected document",disabled=not confirmed):
@@ -239,7 +239,7 @@ if "metrics" in permissions:
                 st.subheader("Audit timeline")
                 st.caption("Identity, action and outcome only; no answers, prompts or tokens.")
                 events=request("GET","/audit?limit=100",timeout=5)["events"]
-                st.dataframe([{**e,"details":str(e["details"])} for e in events],hide_index=True,use_container_width=True)
+                st.dataframe([{**e,"details":str(e["details"])} for e in events],hide_index=True,width="stretch")
             if "purge" in permissions and governed and st.button("Retry inactive revision cleanup"):
                 st.json(request("POST","/maintenance/purge"))
                 st.rerun()

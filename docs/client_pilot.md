@@ -1,7 +1,7 @@
 # Client pilot charter and product roadmap
 
 **Product:** Enterprise GenAI Knowledge Assistant  
-**Release:** 2.0 — governed, local pilot  
+**Release:** 2.1 — hardened local pilot  
 **Owner:** Vansh Oberoi | Incedo NorthStar Project 6
 
 ## 1. Business problem and initial use case
@@ -51,7 +51,7 @@ Define baseline search time and query mix before launch. Estimated minutes saved
 |---|---|---|
 | **Now — governed local pilot** | Workspace-scoped data stores; reader/curator/admin; active revision catalog; citation metadata; audit, feedback; tested API/UI; offline and semantic backends | Reproduce acceptance scenario and unit/integration CI; documented limitations |
 | **Phase 1 — controlled client pilot** | Client discovery, single workload, OIDC/SSO, approval workflow, data classification, actual held-out evaluation, incident escalation, model/provider assessment | Security and privacy sign-off; sponsor accepts quality, scope, budget, and operational owner |
-| **Phase 2 — production hardening** | Managed identity and secret rotation, authorization per document, isolated service/database deployment, TLS/rate limits, scanning/DLP, encrypted storage/backups, retention, telemetry, SLOs, disaster recovery | Independent penetration test, recovery drill, access reviews, load/cost tests, release and rollback approval |
+| **Phase 2 — production hardening** | Managed identity and secret rotation, authorization per document, isolated service/database deployment, TLS/gateway rate limits, scanning/DLP, encrypted storage/backups, retention, telemetry, SLOs, disaster recovery | Independent penetration test, recovery drill, access reviews, load/cost tests, release and rollback approval |
 | **Phase 3 — enterprise adoption** | Authorized connectors (SharePoint/wiki/ticket knowledge), incremental sync, graph/hybrid retrieval and reranking, multilingual support, tenant deployment templates, domain-specific semantic evaluation | Expansion approved per client; access, quality, cost and support measured per connector/workspace |
 | **Future — bounded agentic workflows** | Retrieval-grounded ticket drafting or escalation recommendation with human approval, action-scoped identities, tool allowlists and idempotency | Threat model and end-to-end action audit; no autonomous high-impact actions without sign-off |
 
@@ -59,14 +59,14 @@ Define baseline search time and query mix before launch. Estimated minutes saved
 
 The local system keeps its ingestion, retrieval and generation contracts modular. A future architecture can evaluate a client-approved AWS account/network, private application service (containerized FastAPI; separate UI), identity federation with existing enterprise IdP, object storage for governed original documents, managed vector search/database, customer-approved Amazon Bedrock model integration, KMS-managed encryption policies, centralized logs/metrics, security monitoring and controlled CI/CD. AWS service choices, regions, model availability, costs, networking, IAM and retention must be validated for each client.
 
-For clients requiring strict isolation, use distinct accounts or tenant-specific services/data stores rather than relying solely on application-level workspace permissions. The current local token policy and directory separation are not equivalent to that boundary.
+For clients requiring strict isolation, use distinct accounts or tenant-specific services/data stores rather than relying solely on application-level workspace permissions. The current local token policy, directory separation and hardened local request controls are not equivalent to that boundary.
 
 ## 6. Explicit boundaries
 
 - This is a local pilot, not a deployed customer system, certified security product, or contracted SLA.
 - Identity uses locally generated high-entropy bearer tokens and a server-side hash policy. It is not SSO; the operator must protect, rotate and revoke tokens and restrict file/system access.
 - Workspace isolation is enforced in the application and storage paths. Users within a workspace can see its published documents; individual-document ACLs are future work.
-- Catalog and vector persistence are coordinated through active revisions under a per-workspace process lock. Use one API worker. Future multi-worker operation needs transactional coordination, fencing and an external durable job system.
+- Catalog and vector persistence are coordinated through active revisions under a per-workspace process lock. Use one API worker; v2.1 also acquires an exclusive writer lock in hardened mode. Future multi-worker operation needs transactional coordination, fencing and an external durable job system.
 - The audit log is durable but not tamper-proof, has no automatic retention schedule, and intentionally omits prompt/answer bodies. Full content review requires a client-approved consent, DLP, access and retention policy.
 - Physical deletion is attempted and retryable; backup retention, secure erasure, snapshots and legal holds require separate infrastructure controls.
 - Citation checks validate labels, not claim-level entailment. Responsible human review remains essential; no prompt filter is a security perimeter.

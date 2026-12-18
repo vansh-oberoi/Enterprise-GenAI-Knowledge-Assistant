@@ -1,5 +1,7 @@
 """Persistent semantic retrieval plus an explicitly labelled offline lexical baseline."""
 import hashlib
+import heapq
+from contextlib import closing
 import json
 import math
 import re
@@ -38,8 +40,9 @@ class SQLiteHashStore:
         directory = Path(path)
         directory.mkdir(parents=True, exist_ok=True)
         self.db_path = directory / "offline_vectors.sqlite3"
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute("CREATE TABLE IF NOT EXISTS chunks (id TEXT PRIMARY KEY, source TEXT, text TEXT, metadata TEXT, vector TEXT)")
+            db.execute("CREATE INDEX IF NOT EXISTS chunks_source_idx ON chunks(source)")
 
     def _connect(self):
         return sqlite3.connect(self.db_path, timeout=30)
@@ -50,14 +53,14 @@ class SQLiteHashStore:
         rows = [(chunk_id(c), c["metadata"].get("index_key", c["metadata"]["source"]), c["text"], json.dumps(c["metadata"]),
                  json.dumps(_hash_vector(c["text"]))) for c in chunks]
         # Atomic replacement per source also removes stale chunks.
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             for source in {r[1] for r in rows}:
                 db.execute("DELETE FROM chunks WHERE source=?", (source,))
             db.executemany("INSERT INTO chunks VALUES (?, ?, ?, ?, ?)", rows)
         return len(rows)
 
     def delete_key(self, index_key: str) -> None:
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute("DELETE FROM chunks WHERE source=?", (index_key,))
 
     def search(self, question: str, top_k: int = 5, active_keys=None) -> list[dict]:
@@ -66,19 +69,23 @@ class SQLiteHashStore:
         query = _hash_vector(question)
         if not query:
             return []
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             if active_keys is None:
-                rows = db.execute("SELECT id, text, metadata, vector FROM chunks ORDER BY id").fetchall()
+                rows = db.execute("SELECT id, text, metadata, vector FROM chunks ORDER BY id")
             else:
                 keys = list(active_keys)
                 placeholders = ",".join("?" for _ in keys)
-                rows = db.execute(f"SELECT id, text, metadata, vector FROM chunks WHERE source IN ({placeholders}) ORDER BY id", keys).fetchall()
-        hits = []
-        for identifier, text, metadata, vector in rows:
-            values = json.loads(vector)
-            similarity = sum(v * values.get(str(k), 0) for k, v in query.items())
-            hits.append({'text': text, 'metadata': json.loads(metadata), 'distance': max(0.0, 1-similarity)})
-        return sorted(hits, key=lambda h: h["distance"])[:top_k]
+                rows = db.execute(f"SELECT id, text, metadata, vector FROM chunks WHERE source IN ({placeholders}) ORDER BY id", keys)
+
+            def scored():
+                for identifier, text, metadata, vector in rows:
+                    values = json.loads(vector)
+                    similarity = sum(v * values.get(str(k), 0) for k, v in query.items())
+                    yield {'text': text, 'metadata': json.loads(metadata), 'distance': max(0.0, 1-similarity)}
+            # Stream rows and retain only top-k candidates instead of materializing
+            # and sorting all chunks. This remains a small-corpus linear scan.
+            return heapq.nsmallest(top_k, scored(), key=lambda h: h["distance"])
+
 
 
 class KnowledgeStore:

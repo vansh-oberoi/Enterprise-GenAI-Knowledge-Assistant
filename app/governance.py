@@ -17,6 +17,7 @@ from . import config, service
 from .retrieval import KnowledgeStore, SQLiteHashStore
 
 MAX_ACTIVE_DOCUMENTS = 200
+MAX_ACTIVE_CHUNKS = 20_000
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
  document_id TEXT PRIMARY KEY, filename TEXT UNIQUE NOT NULL, state TEXT NOT NULL,
@@ -114,9 +115,12 @@ class Workspace:
         with self.lock:
             # Cap the pilot's active corpus and bound retrieval predicates.
             with self.db() as db:
-                active = {r[0] for r in db.execute("SELECT filename FROM documents WHERE state='active'")}
-                if len(active | {n for n, _, _, safe in prepared if safe}) > MAX_ACTIVE_DOCUMENTS:
+                active = {r[0]: r[1] for r in db.execute("SELECT filename,chunks FROM documents WHERE state='active'")}
+                projected = {**active, **{n: len(safe) for n, _, _, safe in prepared if safe}}
+                if len(projected) > MAX_ACTIVE_DOCUMENTS:
                     raise ValueError(f"Workspace limit is {MAX_ACTIVE_DOCUMENTS} active documents.")
+                if sum(projected.values()) > MAX_ACTIVE_CHUNKS:
+                    raise ValueError(f"Workspace limit is {MAX_ACTIVE_CHUNKS} active chunks.")
             for (filename, units, chunks, safe), (_, content) in zip(prepared, files):
                 doc_id = hashlib.sha256(filename.encode()).hexdigest()[:32]
                 digest = hashlib.sha256(content).hexdigest()
@@ -246,21 +250,36 @@ class Workspace:
 
     def metrics(self):
         with self.db() as db:
-            queries = db.execute("SELECT status,details FROM audit WHERE action='query'").fetchall()
+            # Aggregate in SQLite rather than materializing every historical
+            # audit event into Python memory. SQLite still scans/sorts the
+            # relevant history; managed retention/telemetry remain future work.
+            q = db.execute("""
+                SELECT COUNT(*) AS queries,
+                       COALESCE(SUM(status='answered'),0) AS answered,
+                       COALESCE(SUM(status='error'),0) AS errors,
+                       COALESCE(SUM(status IN ('insufficient_evidence','invalid_citation')),0) AS refused,
+                       COALESCE(SUM(status='blocked'),0) AS blocked,
+                       COALESCE(SUM(json_extract(details,'$.answer_method')='extractive_fallback'),0) AS fallback,
+                       COALESCE(SUM(json_extract(details,'$.fallback_reason')='provider_unavailable'),0) AS unavailable,
+                       COALESCE(AVG(COALESCE(json_extract(details,'$.latency_ms'),0)),0) AS avg_latency
+                FROM audit WHERE action='query'
+            """).fetchone()
             docs = db.execute("SELECT COUNT(*),COALESCE(SUM(chunks),0) FROM documents WHERE state='active'").fetchone()
             feedback = db.execute("SELECT COUNT(*),COALESCE(SUM(helpful),0) FROM feedback").fetchone()
             pending = db.execute("SELECT COUNT(*) FROM revisions WHERE state!='active' AND purged=0").fetchone()[0]
             reasons = {r[0]: r[1] for r in db.execute("SELECT reason,COUNT(*) FROM feedback GROUP BY reason")}
-            details = [json.loads(r["details"]) for r in queries]
-            latencies = sorted(d.get("latency_ms", 0) for d in details)
-            return {"queries": len(queries), "answered_queries": sum(r["status"] == "answered" for r in queries),
-                    "errors": sum(r["status"] == "error" for r in queries),
-                    "refused_queries": sum(r["status"] in {"insufficient_evidence", "invalid_citation"} for r in queries),
-                    "blocked_queries": sum(r["status"] == "blocked" for r in queries),
-                    "fallback_answers": sum(d.get("answer_method") == "extractive_fallback" for d in details),
-                    "provider_unavailable": sum(d.get("fallback_reason") == "provider_unavailable" for d in details),
-                    "average_query_latency_ms": round(sum(latencies)/len(latencies), 2) if latencies else 0,
-                    "p95_query_latency_ms": latencies[max(0, (95*len(latencies)+99)//100-1)] if latencies else 0,
+            p95 = 0
+            if q["queries"]:
+                p95 = db.execute("""
+                    SELECT COALESCE(json_extract(details,'$.latency_ms'),0) AS latency
+                    FROM audit WHERE action='query' ORDER BY latency LIMIT 1 OFFSET ?
+                """, ((95*q["queries"]+99)//100-1,)).fetchone()[0]
+            return {"queries": q["queries"], "answered_queries": q["answered"],
+                    "errors": q["errors"], "refused_queries": q["refused"],
+                    "blocked_queries": q["blocked"], "fallback_answers": q["fallback"],
+                    "provider_unavailable": q["unavailable"],
+                    "average_query_latency_ms": round(q["avg_latency"], 2),
+                    "p95_query_latency_ms": p95,
                     "active_documents": docs[0], "active_chunks": docs[1], "cleanup_pending": pending,
                     "feedback_count": feedback[0], "helpful_count": feedback[1], "feedback_reasons": reasons}
 

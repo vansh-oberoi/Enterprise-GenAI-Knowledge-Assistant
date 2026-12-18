@@ -10,3 +10,8 @@ data/demo/
 *.sqlite3
 *.log
 .local/
+
+benchmark-ci.json
+workspace-pilot-ci.json
+ui-pilot-ci.txt
+container-pilot-ci.json

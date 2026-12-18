@@ -30,9 +30,13 @@ def digest_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def authenticate(policy_file: str, token: str) -> Principal | None:
-    """Re-read a strictly validated policy on each request; malformed policy fails closed."""
-    data = json.loads(Path(policy_file).read_text(encoding="utf-8"))
+def load_policy(policy_file: str) -> list[tuple[str, Principal]]:
+    """Read and validate a bounded policy before any identity may be accepted."""
+    with Path(policy_file).open(encoding="utf-8") as file:
+        raw = file.read(512 * 1024 + 1)
+    if len(raw) > 512 * 1024:
+        raise ValueError("Identity policy exceeds size limit")
+    data = json.loads(raw)
     if not isinstance(data, dict) or not isinstance(data.get("principals"), list):
         raise ValueError("Invalid principal policy")
     records = data["principals"]
@@ -40,8 +44,7 @@ def authenticate(policy_file: str, token: str) -> Principal | None:
         raise ValueError("Invalid principal count")
     seen_tokens = set()
     seen_subjects = set()
-    matched = None
-    supplied = digest_token(token)
+    principals = []
     for r in records:
         if not isinstance(r, dict):
             raise ValueError("Invalid principal record")
@@ -54,6 +57,15 @@ def authenticate(policy_file: str, token: str) -> Principal | None:
             raise ValueError("Duplicate or invalid principal")
         seen_tokens.add(digest)
         seen_subjects.add(subject)
+        principals.append((digest, Principal(subject, workspace, role)))
+    return principals
+
+
+def authenticate(policy_file: str, token: str) -> Principal | None:
+    """Validate the entire policy on each request; malformed policy fails closed."""
+    supplied = digest_token(token)
+    matched = None
+    for digest, principal in load_policy(policy_file):
         if token and hmac.compare_digest(supplied, digest):
-            matched = Principal(subject, workspace, role)
+            matched = principal
     return matched

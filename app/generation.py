@@ -1,4 +1,5 @@
 import re
+from urllib.parse import urlparse
 from .config import (LLM_BASE_URL, LLM_API_KEY, LLM_MODEL, GENERATION_MODE,
                      MAX_OUTPUT_TOKENS, LLM_TIMEOUT_SECONDS)
 from .guardrails import REFUSAL
@@ -63,17 +64,24 @@ def generate_answer(question: str, hits: list[dict]) -> str:
     if not LLM_BASE_URL or not LLM_API_KEY or not LLM_MODEL:
         raise RuntimeError('Configure LLM_BASE_URL, LLM_API_KEY, and LLM_MODEL in .env.')
     from openai import OpenAI, APIConnectionError, RateLimitError, APIStatusError
-    client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL,
-                    timeout=LLM_TIMEOUT_SECONDS, max_retries=1)
+    # Local providers must not be routed through a system proxy. The SDK
+    # exposes its own compatible HTTP client, including across SDK versions.
+    from openai import DefaultHttpxClient
+    local_host = urlparse(LLM_BASE_URL).hostname in {"localhost", "127.0.0.1", "::1"}
+    options = {"http_client": DefaultHttpxClient(trust_env=False)} if local_host else {}
     try:
-        response = client.chat.completions.create(
-            model=LLM_MODEL, temperature=0.1, max_tokens=MAX_OUTPUT_TOKENS,
-            messages=build_messages(question, hits),
-        )
+        with OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL,
+                    timeout=LLM_TIMEOUT_SECONDS, max_retries=1, **options) as client:
+            response = client.chat.completions.create(
+                model=LLM_MODEL, temperature=0.1, max_tokens=MAX_OUTPUT_TOKENS,
+                messages=build_messages(question, hits),
+            )
     except (APIConnectionError, RateLimitError):
         raise ProviderUnavailable("Language-model provider temporarily unavailable.") from None
     except APIStatusError as exc:
         if exc.status_code >= 500:
             raise ProviderUnavailable("Language-model provider temporarily unavailable.") from None
         raise RuntimeError("Language-model provider returned an error.") from None
+    if not response.choices:
+        return REFUSAL
     return response.choices[0].message.content or REFUSAL

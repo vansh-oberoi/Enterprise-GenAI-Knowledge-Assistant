@@ -56,3 +56,8 @@ The health endpoint reports the configured retrieval/generation modes (not a liv
 - Offline: SQLite hashed bag-of-words + extractive generation (no neural model).
 
 Use isolated persistent storage per evaluation. Local CLI and UI are provided; no public cloud deployment is claimed.
+
+
+## Version 2.1 deployment boundary
+
+The optional hardened profile requires a validated policy and private writable data root at startup. It holds an exclusive writer lock until shutdown. HTTP request bodies are bounded even when streamed; a process-local in-flight limit and per-principal quota protect the application from ordinary overload. Health is liveness and readiness tests policy/storage, separately from provider availability. SQLite lexical retrieval streams candidate rows, retaining only top-k, and the catalog applies active-key filtering before ranking. The audited metrics use SQL aggregates. See [security and operations](security_and_operations.md) for limits, recovery and the controls still required at external ingress and managed infrastructure.

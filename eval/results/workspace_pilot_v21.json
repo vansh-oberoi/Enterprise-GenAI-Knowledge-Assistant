@@ -1,0 +1,161 @@
+{
+  "mode": "sqlite-hash / extractive, two fictional client workspaces",
+  "cases_total": 19,
+  "passed": 19,
+  "elapsed_seconds": 0.122,
+  "cases": [
+    {
+      "case": "unauthenticated request rejected",
+      "http_status": 401,
+      "passed": true,
+      "evidence": null
+    },
+    {
+      "case": "reader cannot publish",
+      "http_status": 403,
+      "passed": true,
+      "evidence": null
+    },
+    {
+      "case": "alpha policy published",
+      "http_status": 200,
+      "passed": true,
+      "evidence": null
+    },
+    {
+      "case": "beta same-name policy published",
+      "http_status": 200,
+      "passed": true,
+      "evidence": null
+    },
+    {
+      "case": "alpha isolated answer",
+      "http_status": 200,
+      "passed": true,
+      "evidence": "Incident response SLA is 15 minutes. [S1]"
+    },
+    {
+      "case": "beta isolated answer",
+      "http_status": 200,
+      "passed": true,
+      "evidence": "Incident response SLA is 90 minutes. [S1]"
+    },
+    {
+      "case": "cross-client feedback rejected",
+      "http_status": 404,
+      "passed": true,
+      "evidence": null
+    },
+    {
+      "case": "answer owner feedback stored",
+      "http_status": 200,
+      "passed": true,
+      "evidence": null
+    },
+    {
+      "case": "reader cannot inspect audit",
+      "http_status": 403,
+      "passed": true,
+      "evidence": null
+    },
+    {
+      "case": "identical upload is idempotent",
+      "http_status": 200,
+      "passed": true,
+      "evidence": null
+    },
+    {
+      "case": "new revision activated",
+      "http_status": 200,
+      "passed": true,
+      "evidence": null
+    },
+    {
+      "case": "superseded evidence excluded",
+      "http_status": 200,
+      "passed": true,
+      "evidence": "Incident response SLA is 45 minutes. [S1]"
+    },
+    {
+      "case": "version history exposed",
+      "http_status": 200,
+      "passed": true,
+      "evidence": [
+        {
+          "version": 2,
+          "state": "active",
+          "chunks": 1,
+          "created_at": "2026-12-18T14:04:38.596+00:00",
+          "purged": 0
+        },
+        {
+          "version": 1,
+          "state": "superseded",
+          "chunks": 1,
+          "created_at": "2026-12-18T14:04:38.546+00:00",
+          "purged": 1
+        }
+      ]
+    },
+    {
+      "case": "reader cannot retire document",
+      "http_status": 403,
+      "passed": true,
+      "evidence": null
+    },
+    {
+      "case": "curator retires document",
+      "http_status": 200,
+      "passed": true,
+      "evidence": {
+        "document_id": "3d9dde788888bad04f45639406343fd6",
+        "state": "retired",
+        "cleanup_pending": false
+      }
+    },
+    {
+      "case": "retired evidence is unavailable",
+      "http_status": 200,
+      "passed": true,
+      "evidence": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably."
+    },
+    {
+      "case": "beta unaffected by alpha retirement",
+      "http_status": 200,
+      "passed": true,
+      "evidence": "Incident response SLA is 90 minutes. [S1]"
+    },
+    {
+      "case": "workspace audit-derived quality metrics",
+      "http_status": 200,
+      "passed": true,
+      "evidence": {
+        "queries": 3,
+        "answered_queries": 2,
+        "errors": 0,
+        "refused_queries": 1,
+        "blocked_queries": 0,
+        "fallback_answers": 0,
+        "provider_unavailable": 0,
+        "average_query_latency_ms": 0.85,
+        "p95_query_latency_ms": 1.62,
+        "active_documents": 0,
+        "active_chunks": 0,
+        "cleanup_pending": 0,
+        "feedback_count": 1,
+        "helpful_count": 1,
+        "feedback_reasons": {
+          "helpful": 1
+        }
+      }
+    },
+    {
+      "case": "audit scope and content minimization",
+      "http_status": 200,
+      "passed": true,
+      "evidence": {
+        "events": 13
+      }
+    }
+  ]
+}
