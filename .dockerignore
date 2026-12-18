@@ -1,0 +1,11 @@
+.git
+.env
+.local
+.venv
+chroma_db
+**/__pycache__
+**/*.sqlite3
+data/demo
+.pytest_cache
+docs
+eval/results

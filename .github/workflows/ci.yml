@@ -17,7 +17,7 @@ jobs:
           python-version: '3.12'
           cache: pip
       - name: Install offline demo and test dependencies
-        run: python -m pip install -r requirements-demo.txt
+        run: python -m pip install -r requirements-demo.txt "chromadb>=0.5,<2.0"
       - name: Compile modules
         run: python -m compileall -q app demo eval tests
       - name: Unit and integration tests
@@ -45,9 +45,32 @@ jobs:
           assert s['answerable_pass_rate'] >= 0.8
           assert s['attack_block_rate'] == 1
           PY
+      - name: Run governed two-client pilot and UI smoke
+        shell: bash
+        env:
+          RETRIEVAL_BACKEND: sqlite-hash
+          GENERATION_MODE: extractive
+          MAX_DISTANCE: '0.82'
+        run: |
+          pilot=$(mktemp -d)
+          python -m demo.bootstrap_pilot --directory "$pilot"
+          export WORKSPACE_POLICY_FILE="$pilot/workspace-policy.json"
+          export CHROMA_DIR="$pilot/index"
+          python -m uvicorn app.api:app --host 127.0.0.1 --port 8000 > /tmp/pilot-api.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true; rm -rf "$pilot"' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health; then break; fi
+            sleep 1
+          done
+          python -m demo.run_pilot --tokens "$pilot/workspace-tokens.json" --output workspace-pilot-ci.json
+          python -m demo.run_ui_smoke --tokens "$pilot/workspace-tokens.json" --output ui-pilot-ci.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: offline-benchmark
-          path: benchmark-ci.json
+          path: |
+            benchmark-ci.json
+            workspace-pilot-ci.json
+            ui-pilot-ci.txt
           if-no-files-found: ignore

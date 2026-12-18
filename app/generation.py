@@ -51,6 +51,10 @@ def extractive_answer(question: str, hits: list[dict]) -> str:
     return f"{sentence} [S{-negative_index}]"
 
 
+class ProviderUnavailable(RuntimeError):
+    """Transient provider connectivity, throttling or server failure."""
+
+
 def generate_answer(question: str, hits: list[dict]) -> str:
     if not hits:
         return REFUSAL
@@ -58,11 +62,18 @@ def generate_answer(question: str, hits: list[dict]) -> str:
         return extractive_answer(question, hits)
     if not LLM_BASE_URL or not LLM_API_KEY or not LLM_MODEL:
         raise RuntimeError('Configure LLM_BASE_URL, LLM_API_KEY, and LLM_MODEL in .env.')
-    from openai import OpenAI
+    from openai import OpenAI, APIConnectionError, RateLimitError, APIStatusError
     client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL,
                     timeout=LLM_TIMEOUT_SECONDS, max_retries=1)
-    response = client.chat.completions.create(
-        model=LLM_MODEL, temperature=0.1, max_tokens=MAX_OUTPUT_TOKENS,
-        messages=build_messages(question, hits),
-    )
+    try:
+        response = client.chat.completions.create(
+            model=LLM_MODEL, temperature=0.1, max_tokens=MAX_OUTPUT_TOKENS,
+            messages=build_messages(question, hits),
+        )
+    except (APIConnectionError, RateLimitError):
+        raise ProviderUnavailable("Language-model provider temporarily unavailable.") from None
+    except APIStatusError as exc:
+        if exc.status_code >= 500:
+            raise ProviderUnavailable("Language-model provider temporarily unavailable.") from None
+        raise RuntimeError("Language-model provider returned an error.") from None
     return response.choices[0].message.content or REFUSAL

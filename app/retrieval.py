@@ -47,7 +47,7 @@ class SQLiteHashStore:
     def add_chunks(self, chunks: list[dict], batch_size: int = 64) -> int:
         if not chunks:
             return 0
-        rows = [(chunk_id(c), c["metadata"]["source"], c["text"], json.dumps(c["metadata"]),
+        rows = [(chunk_id(c), c["metadata"].get("index_key", c["metadata"]["source"]), c["text"], json.dumps(c["metadata"]),
                  json.dumps(_hash_vector(c["text"]))) for c in chunks]
         # Atomic replacement per source also removes stale chunks.
         with self._connect() as db:
@@ -56,12 +56,23 @@ class SQLiteHashStore:
             db.executemany("INSERT INTO chunks VALUES (?, ?, ?, ?, ?)", rows)
         return len(rows)
 
-    def search(self, question: str, top_k: int = 5) -> list[dict]:
+    def delete_key(self, index_key: str) -> None:
+        with self._connect() as db:
+            db.execute("DELETE FROM chunks WHERE source=?", (index_key,))
+
+    def search(self, question: str, top_k: int = 5, active_keys=None) -> list[dict]:
+        if active_keys is not None and not active_keys:
+            return []
         query = _hash_vector(question)
         if not query:
             return []
         with self._connect() as db:
-            rows = db.execute("SELECT id, text, metadata, vector FROM chunks ORDER BY id").fetchall()
+            if active_keys is None:
+                rows = db.execute("SELECT id, text, metadata, vector FROM chunks ORDER BY id").fetchall()
+            else:
+                keys = list(active_keys)
+                placeholders = ",".join("?" for _ in keys)
+                rows = db.execute(f"SELECT id, text, metadata, vector FROM chunks WHERE source IN ({placeholders}) ORDER BY id", keys).fetchall()
         hits = []
         for identifier, text, metadata, vector in rows:
             values = json.loads(vector)
@@ -71,26 +82,31 @@ class SQLiteHashStore:
 
 
 class KnowledgeStore:
-    def __init__(self):
+    def __init__(self, path: str = CHROMA_DIR, model=None):
         import chromadb
-        from sentence_transformers import SentenceTransformer
-        self.client = chromadb.PersistentClient(path=CHROMA_DIR)
+        self.client = chromadb.PersistentClient(path=path)
         self.collection = self.client.get_or_create_collection(
             name=COLLECTION_NAME, metadata={'hnsw:space': 'cosine'}
         )
-        self.model = SentenceTransformer(EMBEDDING_MODEL)
+        if model is None:
+            from sentence_transformers import SentenceTransformer
+            model = SentenceTransformer(EMBEDDING_MODEL)
+        self.model = model
         self.lock = Lock()
 
     def add_chunks(self, chunks: list[dict], batch_size: int = 64) -> int:
         if not chunks:
             return 0
         with self.lock:
-            sources = {c['metadata']['source'] for c in chunks}
+            sources = {c['metadata']['source'] for c in chunks if 'index_key' not in c['metadata']}
+            keys = {c['metadata']['index_key'] for c in chunks if 'index_key' in c['metadata']}
             # Compute vectors first; a failed encoder does not remove existing data.
             embeddings = self.model.encode([c['text'] for c in chunks],
                                            batch_size=batch_size, normalize_embeddings=True).tolist()
             for source in sources:
                 self.collection.delete(where={'source': source})
+            for key in keys:
+                self.collection.delete(where={'index_key': key})
             for offset in range(0, len(chunks), batch_size):
                 batch = chunks[offset:offset + batch_size]
                 self.collection.upsert(
@@ -103,7 +119,13 @@ class KnowledgeStore:
                 )
         return len(chunks)
 
-    def search(self, question: str, top_k: int = 5) -> list[dict]:
+    def delete_key(self, index_key: str) -> None:
+        with self.lock:
+            self.collection.delete(where={"index_key": index_key})
+
+    def search(self, question: str, top_k: int = 5, active_keys=None) -> list[dict]:
+        if active_keys is not None and not active_keys:
+            return []
         with self.lock:
             count = self.collection.count()
             if not question.strip() or count == 0:
@@ -111,7 +133,8 @@ class KnowledgeStore:
             vector = self.model.encode([question], normalize_embeddings=True).tolist()[0]
             result = self.collection.query(
                 query_embeddings=[vector], n_results=min(max(1, top_k), count),
-                include=['documents', 'metadatas', 'distances']
+                include=['documents', 'metadatas', 'distances'],
+                **({'where': {'index_key': {'$in': list(active_keys)}}} if active_keys is not None else {})
             )
         return [{'text': doc, 'metadata': meta or {}, 'distance': distance}
                 for doc, meta, distance in zip(result['documents'][0], result['metadatas'][0], result['distances'][0])]
