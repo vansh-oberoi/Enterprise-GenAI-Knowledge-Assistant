@@ -16,7 +16,10 @@ def extract_file(filename: str, content: bytes) -> list[dict[str, Any]]:
     if suffix == '.pdf':
         with fitz.open(stream=content, filetype='pdf') as pdf:
             for page_number, page in enumerate(pdf, start=1):
-                text = page.get_text('text').strip()
+                # Flatten visual line wraps inside text blocks while preserving block boundaries.
+                blocks = page.get_text('blocks', sort=True)
+                text = '\n\n'.join(' '.join(block[4].split()) for block in blocks
+                                   if block[6] == 0 and block[4].strip()).strip()
                 if text:
                     units.append({'text': text, 'metadata': {'page': page_number}})
     elif suffix == '.docx':
@@ -47,9 +50,9 @@ def chunk_units(filename: str, units: list[dict[str, Any]], chunk_size: int, ove
     if overlap < 0 or overlap >= chunk_size:
         raise ValueError('chunk overlap must be >= 0 and smaller than chunk size')
     chunks = []
-    for unit in units:
+    for unit_index, unit in enumerate(units):
         text = unit['text']
-        base_metadata = {'source': filename, **unit.get('metadata', {})}
+        base_metadata = {'source': filename, 'unit_index': unit_index, **unit.get('metadata', {})}
         start = 0
         while start < len(text):
             end = min(len(text), start + chunk_size)

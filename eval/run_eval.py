@@ -5,9 +5,13 @@ Start the API and index every document referenced by eval/questions.jsonl, then 
 """
 import argparse
 import json
+import os
 from pathlib import Path
 
 import requests
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 def score_case(expected_sources: set[str], ranked_sources: list[str]) -> dict:
@@ -50,6 +54,7 @@ def main():
             f"{args.api_url.rstrip('/')}/retrieve",
             json={"question": case["question"], "top_k": args.top_k},
             timeout=120,
+            headers={"X-API-Token": os.environ["API_TOKEN"]} if os.getenv("API_TOKEN") else {},
         )
         response.raise_for_status()
         result = response.json()
