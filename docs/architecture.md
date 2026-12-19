@@ -19,7 +19,7 @@ See [client pilot charter](client_pilot.md) and [security model and runbook](sec
 | Identity | `app/access.py` | Validates hashed token policy and resolves a workspace principal |
 | Governance | `app/governance.py` | Separate workspace catalogs; active revision filtering, audit, feedback and lifecycle |
 | Ingestion | `app/ingestion.py` | Extract formats, normalize PDF wraps, preserve provenance, chunk |
-| Safety | `app/guardrails.py` | Detect common override patterns, mask selected sensitive patterns, check citation labels |
+| Safety | `app/guardrails.py` | Detect common override patterns, mask selected sensitive patterns, check citation labels; `app/grounding.py` adds conservative evidence checks |
 | Knowledge store | `app/retrieval.py` | Normalize Sentence Transformer embeddings, ChromaDB persistence, cosine top-k |
 | Offline store | SQLite + hashed lexical vectors | Deterministic lightweight baseline; not semantic search |
 | Orchestration | `app/service.py` | Ingest, retrieval filters, bounded context, output validation and metrics |
@@ -38,7 +38,7 @@ See [client pilot charter](client_pilot.md) and [security model and runbook](sec
 1. Validate question length, enforce workspace identity and role in governed mode (optional token in legacy mode), detect common direct instruction-override patterns, redact supported sensitive patterns.
 2. Embed query, search authorized active revisions top-k by cosine distance (workspace scope enforced before ranking), drop hits above configured maximum distance, filter suspicious evidence and limit total context characters.
 3. Send a compact labelled evidence representation of the question, source IDs, provenance and evidence to the configured LLM. System instructions distinguish data from commands, require a bracketed source prefix using a concise format example, and explicitly require abstention. A configurable generation top-k (default three) reduces distractor evidence. Default low temperature (0.1) and output token limit reduce variability/cost.
-4. Reject answers without citations or containing out-of-range references; mask supported sensitive patterns. If the model emits invalid or missing citations, a conservative sentence-extractive fallback may return a verbatim matching passage, explicitly marked extractive_fallback. Return only cited excerpts. This is **syntactic citation validation**; semantic entailment is not proven.
+4. Reject answers without citations or containing out-of-range references; mask supported sensitive patterns. If the model emits invalid or missing citations, a conservative sentence-extractive fallback may return a verbatim matching passage, explicitly marked extractive_fallback. Return only cited excerpts. The model-response path additionally checks cited claim spans for lexical evidence support, numeric values, units, polarity and obvious subject/word-order mismatches. These heuristics do not prove semantic entailment.
 5. Capture query and stage latency, error/refusal/block counters, and a request ID in response headers and operational logs.
 
 ## Trust boundaries and risk controls

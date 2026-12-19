@@ -198,7 +198,7 @@ Responses include a status such as `answered`, `insufficient_evidence`, `blocked
 
 The 26-case benchmark contains 20 answerable questions, four questions without supporting information and two direct prompt-override attempts. These are fictional documents and fixed development cases, not an independent estimate of real-world accuracy.
 
-I also ran a [separate challenge evaluation](docs/challenge_evaluation.md) using unfamiliar synthetic documents. The original release passed 48 of 66 new checks; narrow CSV and extractive-scope fixes raised that to 59 of 66. The remaining failures are documented instead of hidden. These were direct-core checks, not live-model benchmarks.
+I also ran a [separate challenge evaluation](docs/challenge_evaluation.md) using unfamiliar synthetic documents. The original release passed 48 of 66 new checks; narrow CSV and extractive-scope fixes raised that to 59 of 66. A further engineering pass added 77 checks across three new synthetic corpora: 34 passed before the changes and all 77 passed afterward. The original 26-case direct-core replay still passed, and the earlier challenges replayed at 63/66. The remaining failures and intermediate results are documented. These were development diagnostics, not live-model benchmarks or independent production accuracy estimates.
 
 An earlier MiniLM/Qwen 0.5B CPU experiment passed 26/26 cases: 10 of 20 answerable cases passed with model-generated answers and 10 with the labelled extractive fallback. The default Ollama 3B model was not evaluated. The Version 2 pilot uses offline retrieval and extraction; only the separate Chroma storage test uses real Chroma with a deterministic test encoder.
 
@@ -227,13 +227,13 @@ Version 2.1 was tested against a simulated local OpenAI-compatible provider usin
 
 I would start with a controlled trial involving one client team and approved documents. A subject-matter expert could review the answers and citations, while the team measures how much time employees spend looking for information before and after adoption.
 
-Before wider deployment, the main changes would be SSO, document-level access control, TLS and gateway quotas, encrypted storage, retention, external monitoring and independent security testing. AWS and Bedrock are possible deployment options. I'd also like to improve scanned PDF support, hybrid retrieval, handling of conflicting policies and evaluation on unseen questions. Integration with service desks could follow, with human approval for actions that change operational systems.
+Before wider deployment, the main changes would be SSO, document-level access control, TLS and gateway quotas, encrypted storage, retention, external monitoring and independent security testing. AWS and Bedrock are possible deployment options. I'd also like to improve scanned PDF support, hybrid retrieval, semantic conflict handling and independent evaluation on unseen questions. Integration with service desks could follow, with human approval for actions that change operational systems.
 
 The [client pilot charter](docs/client_pilot.md) discusses these steps and proposed acceptance criteria in more detail.
 
 ## A few things to keep in mind
 
-This is a local, single-worker pilot. Workspace controls, redaction and prompt-attack checks do not replace a production security review. Citation checks verify that a reference exists, not that every statement in an answer is true. Chat history is displayed in the UI, but retrieval is still question-by-question. Structured CSV rows can be searched; this is not a reliable engine for exact SQL-style calculations.
+This is a local, single-worker pilot. Workspace controls, redaction and prompt-attack checks do not replace a production security review. The model-response path checks citation IDs and conservative lexical evidence support, including numeric values, units, negation and subject association. This does not establish semantic truth or exhaustive entailment. Chat history is displayed in the UI, but retrieval is still question-by-question. Structured CSV rows can be searched; this is not a reliable engine for exact SQL-style calculations.
 
 The application binds to localhost by default. Use only authorized, non-sensitive documents, and never commit tokens, `.env` files, uploaded private documents or persistent vector data.
 

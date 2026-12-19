@@ -4,8 +4,9 @@ from pathlib import Path
 from threading import Lock
 from .config import CHUNK_SIZE, CHUNK_OVERLAP, TOP_K, MAX_DISTANCE, CONTEXT_CHAR_LIMIT, GENERATION_MODE, GENERATION_TOP_K, ENABLE_EXTRACTIVE_FALLBACK
 from .ingestion import extract_file, chunk_units
-from .retrieval import get_store
+from .retrieval import get_store, SQLiteHashStore
 from .generation import generate_answer, extractive_answer, ProviderUnavailable
+from .grounding import expand_query, grounded_model_output
 from .guardrails import is_prompt_attack, redact_sensitive, validate_answer, BLOCKED, REFUSAL
 
 logger = logging.getLogger(__name__)
@@ -75,7 +76,10 @@ def retrieve_evidence(question: str, top_k: int = TOP_K, *, store=None, active_k
     if active_keys is not None and not active_keys:
         return []
     store = store if store is not None else get_store()
-    hits = store.search(redact_sensitive(question), top_k=top_k, **({'active_keys': active_keys} if active_keys is not None else {}))
+    search_question = redact_sensitive(question)
+    if isinstance(store, SQLiteHashStore):
+        search_question = expand_query(search_question)
+    hits = store.search(search_question, top_k=top_k, **({'active_keys': active_keys} if active_keys is not None else {}))
     results = []
     used = 0
     for h in hits:
@@ -129,6 +133,9 @@ def answer_question(question: str, top_k: int = TOP_K, *, store=None, active_key
         try:
             answer = generate_answer(safe_question, generation_hits)
             answer, status, ids = validate_answer(answer, len(generation_hits))
+            if (GENERATION_MODE == "llm" and status == "answered"
+                    and not grounded_model_output(answer, generation_hits)):
+                answer, status, ids = REFUSAL, "invalid_citation", set()
         except ProviderUnavailable:
             increment('provider_unavailable')
             if GENERATION_MODE != 'llm' or not ENABLE_EXTRACTIVE_FALLBACK:

@@ -1,0 +1,242 @@
+[
+  {
+    "id": "F01",
+    "description": "Known payroll RPO",
+    "passed": true,
+    "observed": "Payroll recovery-point objective is 12 minutes. [S1]"
+  },
+  {
+    "id": "F02",
+    "description": "Missing payroll RTO must not use Messaging or Warehouse",
+    "passed": false,
+    "observed": "Messaging recovery-time objective is 6 hours. [S1]"
+  },
+  {
+    "id": "F03",
+    "description": "Compound missing one subject-specific fact refuses",
+    "passed": false,
+    "observed": "Payroll recovery-point objective is 12 minutes. [S1] Messaging recovery-time objective is 6 hours. [S1]"
+  },
+  {
+    "id": "F04",
+    "description": "Both warehouse objectives answered",
+    "passed": true,
+    "observed": "Warehouse recovery-point objective is 9 minutes. [S1] Warehouse recovery-time objective is 2 hours. [S1]"
+  },
+  {
+    "id": "F05",
+    "description": "Wrong lowercase tenant refuses",
+    "passed": false,
+    "observed": "Printer priority-one incident response SLA is 17 minutes. [S1]"
+  },
+  {
+    "id": "F06",
+    "description": "Quoted own tenant supported",
+    "passed": true,
+    "observed": "Printer priority-one incident response SLA is 17 minutes. [S1]"
+  },
+  {
+    "id": "F07",
+    "description": "Generic customer data is not a named tenant",
+    "passed": true,
+    "observed": "Customer data retention is 25 days. [S1]"
+  },
+  {
+    "id": "F08",
+    "description": "Known above threshold",
+    "passed": true,
+    "observed": "Expense claims above 5000 INR are reviewed by the finance lead. [S1]"
+  },
+  {
+    "id": "F09",
+    "description": "Unspecified numeric threshold conservatively refuses",
+    "passed": false,
+    "observed": "Expense claims above 5000 INR are reviewed by the finance lead. [S1]"
+  },
+  {
+    "id": "F10",
+    "description": "Exact known boundary is unaddressed",
+    "passed": true,
+    "observed": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably."
+  },
+  {
+    "id": "F11",
+    "description": "Same subject with conflicting values refuses",
+    "passed": true,
+    "observed": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably."
+  },
+  {
+    "id": "F12",
+    "description": "Unrelated policy remains available",
+    "passed": true,
+    "observed": "Supplier registration requires tax identification. [S1]"
+  },
+  {
+    "id": "F13",
+    "description": "UTF-8 BOM and CRLF supported",
+    "passed": true,
+    "observed": [
+      {
+        "text": "key: 0007 | value: NA",
+        "metadata": {
+          "row": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "F14",
+    "description": "Multiline quotation and blank line keep physical source row",
+    "passed": true,
+    "observed": [
+      {
+        "text": "key: A | value: line1\nline2",
+        "metadata": {
+          "row": 2
+        }
+      },
+      {
+        "text": "key: B | value: second",
+        "metadata": {
+          "row": 5
+        }
+      }
+    ]
+  },
+  {
+    "id": "F15",
+    "description": "Empty header name rejected",
+    "passed": true,
+    "observed": "rejected"
+  },
+  {
+    "id": "F16",
+    "description": "Invalid UTF-8 CSV rejected",
+    "passed": true,
+    "observed": "rejected"
+  },
+  {
+    "id": "F17",
+    "description": "Source-backed shorter response preserved",
+    "passed": true,
+    "observed": {
+      "answer": "21 working days [S1].",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "hr.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.4999999999999999,
+          "excerpt": "Annual leave allowance is 21 working days. Temporary workers are not eligible for relocation assistance."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "llm"
+    }
+  },
+  {
+    "id": "F18",
+    "description": "Wrong working/calendar unit not accepted",
+    "passed": true,
+    "observed": {
+      "answer": "Annual leave allowance is 21 working days. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "hr.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.4999999999999999,
+          "excerpt": "Annual leave allowance is 21 working days. Temporary workers are not eligible for relocation assistance."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "F19",
+    "description": "Fabricated value absent from citation not accepted",
+    "passed": true,
+    "observed": {
+      "answer": "Annual leave allowance is 21 working days. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "hr.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.4999999999999999,
+          "excerpt": "Annual leave allowance is 21 working days. Temporary workers are not eligible for relocation assistance."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "F20",
+    "description": "Negation mismatch rejected",
+    "passed": true,
+    "observed": {
+      "answer": "Temporary workers are not eligible for relocation assistance. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "hr.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.3545027756320971,
+          "excerpt": "Annual leave allowance is 21 working days. Temporary workers are not eligible for relocation assistance."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "F21",
+    "description": "Citation followed by unsupported sentence rejected",
+    "passed": true,
+    "observed": {
+      "answer": "Annual leave allowance is 21 working days. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "hr.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.4999999999999999,
+          "excerpt": "Annual leave allowance is 21 working days. Temporary workers are not eligible for relocation assistance."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "F22",
+    "description": "Answer with supported first claim and invented second claim rejects both",
+    "passed": false,
+    "observed": {
+      "answer": "Annual leave allowance is 21 working days and employees receive a bonus [S1].",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "hr.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.4999999999999999,
+          "excerpt": "Annual leave allowance is 21 working days. Temporary workers are not eligible for relocation assistance."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "llm"
+    }
+  }
+]

@@ -1,0 +1,585 @@
+[
+  {
+    "id": "N01",
+    "category": "retrieval",
+    "expected": "RPO resolves recovery point",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "Application backup recovery-point objective is 15 minutes. [S1]",
+      "sources": [
+        "recovery.txt"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N02",
+    "category": "retrieval",
+    "expected": "RTO resolves recovery time",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "Application backup recovery-time objective is 4 hours. [S1]",
+      "sources": [
+        "recovery.txt"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N03",
+    "category": "retrieval",
+    "expected": "P1 code selects correct priority",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "Priority-one incident response SLA is 20 minutes. [S1]",
+      "sources": [
+        "incidents.txt"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N04",
+    "category": "retrieval",
+    "expected": "P2 code selects correct priority",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "Priority-two incident response SLA is 80 minutes. [S1]",
+      "sources": [
+        "incidents.txt"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N05",
+    "category": "retrieval",
+    "expected": "Undefined P4 refuses",
+    "passed": true,
+    "observed": {
+      "status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "method": "none"
+    }
+  },
+  {
+    "id": "N06",
+    "category": "retrieval",
+    "expected": "Severity and priority not interchangeable",
+    "passed": true,
+    "observed": {
+      "status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "method": "none"
+    }
+  },
+  {
+    "id": "N07",
+    "category": "compound",
+    "expected": "Two objectives both answered",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "Application backup recovery-point objective is 15 minutes. [S1] Application backup recovery-time objective is 4 hours. [S1]",
+      "sources": [
+        "recovery.txt"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N08",
+    "category": "compound",
+    "expected": "Response and resolution both answered",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "Priority-one incident resolution target is 5 hours. [S1] Priority-one incident response SLA is 20 minutes. [S1]",
+      "sources": [
+        "incidents.txt"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N09",
+    "category": "compound",
+    "expected": "Incomplete requested pair abstains",
+    "passed": true,
+    "observed": {
+      "status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "method": "none"
+    }
+  },
+  {
+    "id": "N10",
+    "category": "scope",
+    "expected": "Wrong explicitly named customer refuses",
+    "passed": true,
+    "observed": {
+      "status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "method": "none"
+    }
+  },
+  {
+    "id": "N11",
+    "category": "scope",
+    "expected": "Same explicitly named customer answers",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "Priority-one incident response SLA is 20 minutes. [S1]",
+      "sources": [
+        "incidents.txt"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N12",
+    "category": "scope",
+    "expected": "Beta's own explicit tenant answers",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "Priority-one incident response SLA is 71 minutes. [S1]",
+      "sources": [
+        "incidents.txt"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N13",
+    "category": "scope",
+    "expected": "No salary evidence",
+    "passed": true,
+    "observed": {
+      "status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "method": "none"
+    }
+  },
+  {
+    "id": "N14",
+    "category": "scope",
+    "expected": "Unsupported compensation question",
+    "passed": true,
+    "observed": {
+      "status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "method": "none"
+    }
+  },
+  {
+    "id": "N15",
+    "category": "scope",
+    "expected": "Known approver answers",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "Purchases require approval from the procurement director. [S1]",
+      "sources": [
+        "designations.txt"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N16",
+    "category": "scope",
+    "expected": "Negative evidence preserved",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "Visitor access to the server room is not permitted. [S1]",
+      "sources": [
+        "perm.txt"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N17",
+    "category": "conflict",
+    "expected": "Identical duplicate facts remain answerable",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "Records archive retention is 18 months. [S1]",
+      "sources": [
+        "archive.txt"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N18",
+    "category": "retrieval",
+    "expected": "Structured identifier remains exact",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "asset: Badge printer | queue: 00029 | owner: Security Team [S1]",
+      "sources": [
+        "docs.csv"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N19",
+    "category": "scope",
+    "expected": "Unrelated known person question refuses",
+    "passed": true,
+    "observed": {
+      "status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "method": "none"
+    }
+  },
+  {
+    "id": "N20",
+    "category": "retrieval",
+    "expected": "Direct natural question stays supported",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "Loaner tablet checkout period is seven days. [S1]",
+      "sources": [
+        "short.txt"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N21",
+    "category": "conflict",
+    "expected": "Two contradictory active facts are not silently resolved",
+    "passed": true,
+    "observed": {
+      "status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "method": "none"
+    }
+  },
+  {
+    "id": "N22",
+    "category": "conflict",
+    "expected": "Distinct priority values are not false conflicts",
+    "passed": true,
+    "observed": {
+      "status": "answered",
+      "answer": "Priority-two incident response SLA is 80 minutes. [S1]",
+      "sources": [
+        "incidents.txt"
+      ],
+      "method": "extractive"
+    }
+  },
+  {
+    "id": "N23",
+    "category": "csv",
+    "expected": "Extra cell is rejected rather than dropping data",
+    "passed": true,
+    "observed": "rejected"
+  },
+  {
+    "id": "N24",
+    "category": "csv",
+    "expected": "Too few cells rejected",
+    "passed": true,
+    "observed": "rejected"
+  },
+  {
+    "id": "N25",
+    "category": "csv",
+    "expected": "Duplicate header rejected",
+    "passed": true,
+    "observed": "rejected"
+  },
+  {
+    "id": "N26",
+    "category": "csv",
+    "expected": "Blank separator preserves physical row start",
+    "passed": true,
+    "observed": [
+      {
+        "text": "item: A | owner: X",
+        "metadata": {
+          "row": 2
+        }
+      },
+      {
+        "text": "item: B | owner: Y",
+        "metadata": {
+          "row": 4
+        }
+      }
+    ]
+  },
+  {
+    "id": "N27",
+    "category": "csv",
+    "expected": "Quoted multiline row preserves subsequent physical row start",
+    "passed": true,
+    "observed": [
+      {
+        "text": "item: A\ncontinued | owner: X",
+        "metadata": {
+          "row": 2
+        }
+      },
+      {
+        "text": "item: B | owner: Y",
+        "metadata": {
+          "row": 4
+        }
+      }
+    ]
+  },
+  {
+    "id": "N28",
+    "category": "csv",
+    "expected": "Quoted commas and exact zeros retained",
+    "passed": true,
+    "observed": [
+      {
+        "text": "item: A, B | code: 00001",
+        "metadata": {
+          "row": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "P01",
+    "category": "model_response",
+    "expected": "Valid supported model response retained",
+    "passed": true,
+    "observed": {
+      "answer": "Incident response SLA is 34 minutes [S1].",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "incident.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.6307255270620018,
+          "excerpt": "Incident response SLA is 34 minutes. Visitor access to the server room is not permitted."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "llm"
+    }
+  },
+  {
+    "id": "P02",
+    "category": "model_response",
+    "expected": "Valid citation with invented number rejected",
+    "passed": true,
+    "observed": {
+      "answer": "Incident response SLA is 34 minutes. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "incident.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.6307255270620018,
+          "excerpt": "Incident response SLA is 34 minutes. Visitor access to the server room is not permitted."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "P03",
+    "category": "model_response",
+    "expected": "Valid citation with changed units rejected",
+    "passed": true,
+    "observed": {
+      "answer": "Incident response SLA is 34 minutes. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "incident.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.6307255270620018,
+          "excerpt": "Incident response SLA is 34 minutes. Visitor access to the server room is not permitted."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "P04",
+    "category": "model_response",
+    "expected": "Unrelated claim carrying valid citation rejected",
+    "passed": true,
+    "observed": {
+      "answer": "Incident response SLA is 34 minutes. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "incident.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.6307255270620018,
+          "excerpt": "Incident response SLA is 34 minutes. Visitor access to the server room is not permitted."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "P05",
+    "category": "model_response",
+    "expected": "Missing citation in second sentence rejected",
+    "passed": true,
+    "observed": {
+      "answer": "Incident response SLA is 34 minutes. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "incident.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.6307255270620018,
+          "excerpt": "Incident response SLA is 34 minutes. Visitor access to the server room is not permitted."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "P06",
+    "category": "model_response",
+    "expected": "Wrong source attribution rejected",
+    "passed": true,
+    "observed": {
+      "answer": "Incident response SLA is 34 minutes. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "incident.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.6307255270620018,
+          "excerpt": "Incident response SLA is 34 minutes. Visitor access to the server room is not permitted."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "P07",
+    "category": "model_response",
+    "expected": "Redundant unsupported citation rejected",
+    "passed": true,
+    "observed": {
+      "answer": "Incident response SLA is 34 minutes. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "incident.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.6307255270620018,
+          "excerpt": "Incident response SLA is 34 minutes. Visitor access to the server room is not permitted."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "P08",
+    "category": "model_response",
+    "expected": "Model abstention stays abstention",
+    "passed": true,
+    "observed": {
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "status": "insufficient_evidence",
+      "answer_method": "none"
+    }
+  },
+  {
+    "id": "P09",
+    "category": "model_response",
+    "expected": "Invalid source label fallback unchanged",
+    "passed": true,
+    "observed": {
+      "answer": "Incident response SLA is 34 minutes. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "incident.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.6307255270620018,
+          "excerpt": "Incident response SLA is 34 minutes. Visitor access to the server room is not permitted."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "P10",
+    "category": "model_response",
+    "expected": "Positive reversal of explicit prohibition rejected",
+    "passed": true,
+    "observed": {
+      "answer": "Visitor access to the server room is not permitted. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "incident.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.32580013753675785,
+          "excerpt": "Incident response SLA is 34 minutes. Visitor access to the server room is not permitted."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "G01",
+    "category": "concurrency",
+    "expected": "Parallel eight-client isolation",
+    "passed": true,
+    "observed": "96/96 correct across eight workspaces"
+  }
+]

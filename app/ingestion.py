@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Any
 import io
 import zipfile
-import pandas as pd
+import csv
 import fitz
 from docx import Document
 from docx.opc.exceptions import PackageNotFoundError
@@ -20,8 +20,7 @@ def extract_file(filename: str, content: bytes) -> list[dict[str, Any]]:
     try:
         return _extract_file(filename, content)
     except (fitz.FileDataError, fitz.EmptyFileError, zipfile.BadZipFile,
-            PackageNotFoundError, XMLSyntaxError, pd.errors.ParserError,
-            pd.errors.EmptyDataError, UnicodeError, KeyError) as exc:
+            PackageNotFoundError, XMLSyntaxError, csv.Error, UnicodeError, KeyError) as exc:
         raise ValueError("Malformed or unreadable document.") from exc
 
 
@@ -71,15 +70,23 @@ def _extract_file(filename: str, content: bytes) -> list[dict[str, Any]]:
         if text:
             append_unit(text, {})
     elif suffix == '.csv':
-        # Preserve identifiers, literal NA codes, and decimal formatting rather
-        # than letting pandas infer numeric or missing-value types.
-        frame = pd.read_csv(io.BytesIO(content), nrows=MAX_UNITS + 1, dtype=str, keep_default_na=False)
-        if len(frame) > MAX_UNITS:
-            raise ValueError('CSV row limit exceeded.')
-        for row_index, row in frame.iterrows():
-            text = ' | '.join(f'{column}: {row[column]}' for column in frame.columns)
-            if text.strip():
-                append_unit(text, {'row': int(row_index) + 2})
+        # Stream logical records and retain their physical starting line.
+        # A missing cell is different from an explicitly empty quoted cell.
+        reader=csv.reader(io.StringIO(content.decode("utf-8-sig"),newline=""),strict=True)
+        header=next(reader,None)
+        if not header or any(not x.strip() for x in header) or len({x.strip() for x in header})!=len(header):
+            raise ValueError("CSV requires unique non-empty headers.")
+        while True:
+            start_line=reader.line_num+1
+            row=next(reader,None)
+            if row is None:break
+            if not row:continue
+            if len(row)!=len(header):
+                raise ValueError("CSV record width differs from header.")
+            if len(units)>=MAX_UNITS:
+                raise ValueError("CSV row limit exceeded.")
+            text=" | ".join(f"{column}: {value}" for column,value in zip(header,row))
+            append_unit(text,{"row":start_line})
     return units
 
 def chunk_units(filename: str, units: list[dict[str, Any]], chunk_size: int, overlap: int):

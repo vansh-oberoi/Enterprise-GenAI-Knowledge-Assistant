@@ -14,6 +14,7 @@ from threading import RLock, Lock
 from uuid import uuid4
 
 from . import config, service
+from .grounding import scoped_question
 from .retrieval import KnowledgeStore, SQLiteHashStore
 
 MAX_ACTIVE_DOCUMENTS = 200
@@ -55,6 +56,7 @@ class Workspace:
         self.path.mkdir(parents=True, exist_ok=True)
         self.catalog = self.path / "catalog.sqlite3"
         self.backend = backend
+        self.workspace = workspace
         self.lock = RLock()
         self._store = None
         with self.db() as db:
@@ -212,7 +214,8 @@ class Workspace:
     def retrieve(self, question, top_k, subject, request_id):
         with self.lock:
             keys = self.active_keys()
-            hits = service.retrieve_evidence(question, top_k, store=self.store, active_keys=keys) if keys else []
+            scoped = scoped_question(question, self.workspace)
+            hits = service.retrieve_evidence(scoped, top_k, store=self.store, active_keys=keys) if keys and scoped else []
             self.record(subject, request_id, "retrieve", "complete", {"sources": len(hits)})
             return service.format_sources(hits)
 
@@ -223,7 +226,14 @@ class Workspace:
         with self.lock:
             try:
                 keys = self.active_keys()
-                result = service.answer_question(question, top_k, store=self.store if keys else None, active_keys=keys)
+                scoped = scoped_question(question, self.workspace)
+                # A named foreign workspace must never reroute retrieval or
+                # accidentally apply this workspace's policy to that customer.
+                if scoped is None:
+                    from .guardrails import REFUSAL
+                    result = {"answer": REFUSAL, "sources": [], "status": "insufficient_evidence", "answer_method": "none"}
+                else:
+                    result = service.answer_question(scoped, top_k, store=self.store if keys else None, active_keys=keys)
             except Exception:
                 self.record(subject, request_id, "query", "error", {"latency_ms": round((time.perf_counter()-started)*1000, 2)})
                 raise

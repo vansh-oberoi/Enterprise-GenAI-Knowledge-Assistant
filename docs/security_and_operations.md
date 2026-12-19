@@ -79,7 +79,7 @@ Set `DEPLOYMENT_PROFILE=hardened` along with `WORKSPACE_POLICY_FILE` and an isol
 | Other request body | 64 KiB, including chunked transfer |
 | Concurrent API requests | 16 in-flight in hardened mode; excess returns 503 with Retry-After |
 | Authenticated request quota | 120 per principal per 60-second window in hardened mode; excess returns 429 with Retry-After |
-| Document extraction | 2 million extracted characters and 10,000 units/file; 500 PDF pages; 64 MiB expanded DOCX and 2,000 archive members; 10,000 CSV data rows |
+| Document extraction | 2 million extracted characters and 10,000 units/file; 500 PDF pages; 64 MiB expanded DOCX and 2,000 archive members; 10,000 CSV data rows; strict UTF-8 CSV with the standard parser field-size bound |
 | Upload batch / corpus | 4 million extracted characters per batch; 200 active documents and 20,000 active chunks per governed workspace |
 | Liveness | GET /health, configuration only |
 | Readiness | GET /ready, validates identity policy and probes writable storage; 503 on failure |

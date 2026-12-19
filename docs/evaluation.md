@@ -70,4 +70,4 @@ None of these tests measures semantic quality using a new live language model. C
 
 ## Subsequent challenge evaluation
 
-The [challenge evaluation](challenge_evaluation.md) records a separate 66-check synthetic diagnostic and the targeted fixes it motivated, including remaining failure cases. It does not replace the recorded v2.1 benchmark above.
+The [challenge evaluation](challenge_evaluation.md) records a separate 66-check synthetic diagnostic and the targeted fixes it motivated, including remaining failure cases. A later pass adds 77 synthetic checks, with 34/77 before the changes and 77/77 after targeted corrections. The old 26-case core replay remains 26/26, and both prior challenge suites replay at 63/66. These are development diagnostics with deterministic provider replies, not independent accuracy measurements. They do not replace the recorded v2.1 benchmark above.

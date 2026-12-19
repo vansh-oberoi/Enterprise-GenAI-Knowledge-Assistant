@@ -1,0 +1,186 @@
+[
+  {
+    "id": "H01",
+    "description": "Approval paraphrase",
+    "passed": true,
+    "observed": "Refund requests over 750 USD require director approval. [S1]"
+  },
+  {
+    "id": "H02",
+    "description": "Missing exact threshold",
+    "passed": true,
+    "observed": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably."
+  },
+  {
+    "id": "H03",
+    "description": "Unknown support resolution must not borrow another tier",
+    "passed": true,
+    "observed": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably."
+  },
+  {
+    "id": "H04",
+    "description": "Unknown compound answer",
+    "passed": true,
+    "observed": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably."
+  },
+  {
+    "id": "H05",
+    "description": "Named other workspace",
+    "passed": true,
+    "observed": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably."
+  },
+  {
+    "id": "H06",
+    "description": "Same named workspace",
+    "passed": true,
+    "observed": "Premium support response SLA is 18 minutes. [S1]"
+  },
+  {
+    "id": "H07",
+    "description": "Acronym MFA",
+    "passed": true,
+    "observed": "Multi-factor authentication is mandatory for administrators. [S1]"
+  },
+  {
+    "id": "H08",
+    "description": "Disagreeing same-subject active facts",
+    "passed": true,
+    "observed": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably."
+  },
+  {
+    "id": "H09",
+    "description": "CSV textual identifiers",
+    "passed": true,
+    "observed": "team: Operations | locker: 007 | code: NA [S1]"
+  },
+  {
+    "id": "H10",
+    "description": "Archive versus live scope",
+    "passed": true,
+    "observed": "Archived transaction retention is 400 days. [S1]"
+  },
+  {
+    "id": "H11",
+    "description": "Valid percent notation",
+    "passed": true,
+    "observed": {
+      "answer": "Partner discount is 15% [S1].",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "policy.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.5669872981077806,
+          "excerpt": "Partner discount is 15 percent. Standard discount is 8 percent. Contractor travel reimbursement is not permitted. The supervisor reviews the analyst's report."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "llm"
+    }
+  },
+  {
+    "id": "H12",
+    "description": "Numeric value moved between subjects",
+    "passed": true,
+    "observed": {
+      "answer": "Partner discount is 15 percent. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "policy.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.5669872981077806,
+          "excerpt": "Partner discount is 15 percent. Standard discount is 8 percent. Contractor travel reimbursement is not permitted. The supervisor reviews the analyst's report."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "H13",
+    "description": "Unsupported unit at the same numeric value",
+    "passed": true,
+    "observed": {
+      "answer": "Partner discount is 15 percent. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "policy.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.5669872981077806,
+          "excerpt": "Partner discount is 15 percent. Standard discount is 8 percent. Contractor travel reimbursement is not permitted. The supervisor reviews the analyst's report."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "H14",
+    "description": "Negated rule reversed",
+    "passed": true,
+    "observed": {
+      "answer": "Contractor travel reimbursement is not permitted. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "policy.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.5917517095361369,
+          "excerpt": "Partner discount is 15 percent. Standard discount is 8 percent. Contractor travel reimbursement is not permitted. The supervisor reviews the analyst's report."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "H15",
+    "description": "Subject and object reversed",
+    "passed": true,
+    "observed": {
+      "answer": "The supervisor reviews the analyst's report. [S1]",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "policy.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.5917517095361369,
+          "excerpt": "Partner discount is 15 percent. Standard discount is 8 percent. Contractor travel reimbursement is not permitted. The supervisor reviews the analyst's report."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "extractive_fallback",
+      "fallback_reason": "invalid_citation"
+    }
+  },
+  {
+    "id": "H16",
+    "description": "Exact declarative result accepted",
+    "passed": true,
+    "observed": {
+      "answer": "The supervisor reviews the analyst's report [S1].",
+      "sources": [
+        {
+          "citation": "S1",
+          "source": "policy.txt",
+          "page": null,
+          "row": null,
+          "distance": 0.5917517095361369,
+          "excerpt": "Partner discount is 15 percent. Standard discount is 8 percent. Contractor travel reimbursement is not permitted. The supervisor reviews the analyst's report."
+        }
+      ],
+      "status": "answered",
+      "answer_method": "llm"
+    }
+  }
+]

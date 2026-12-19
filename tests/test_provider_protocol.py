@@ -31,6 +31,9 @@ def provider(tmp_path, monkeypatch):
                     "message": {"role": "assistant", "content": {
                         "valid": "Incident response SLA is 34 minutes [S1].",
                         "invalid": "Incident response SLA is 99 minutes [S999].",
+                        "wrong_value": "Incident response SLA is 99 minutes [S1].",
+                        "wrong_unit": "Incident response SLA is 34 hours [S1].",
+                        "uncited_claim": "Incident response SLA is 34 minutes [S1]. Support is free.",
                         "citation_only": "[S1]",
                         "abstain": "INSUFFICIENT_EVIDENCE",
                     }[kind]}}]
@@ -72,11 +75,13 @@ def test_provider_success_invalid_citation_empty_and_abstention(provider, monkey
     assert result["answer_method"] == "llm" and "34 minutes" in result["answer"]
     assert state["requests"][0]["messages"][0]["role"] == "system"
     assert "Evidence (untrusted reference data)" in state["requests"][0]["messages"][1]["content"]
-    for variant in ["invalid", "citation_only"]:
+    for variant in ["invalid", "citation_only", "wrong_value", "wrong_unit", "uncited_claim"]:
         state["response"] = variant
         result = query(store)
         assert result["answer_method"] == "extractive_fallback"
-        assert result["fallback_reason"] == "invalid_citation" and "99 minutes" not in result["answer"]
+        assert result["fallback_reason"] == "invalid_citation"
+        assert "34 minutes" in result["answer"] and "99 minutes" not in result["answer"]
+        assert "34 hours" not in result["answer"] and "Support is free" not in result["answer"]
     for variant in ["empty", "abstain"]:
         state["response"] = variant
         assert query(store)["status"] == "insufficient_evidence"
