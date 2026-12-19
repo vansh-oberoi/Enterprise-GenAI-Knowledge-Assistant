@@ -1,5 +1,7 @@
 # Hosted public demonstration
 
+[Open the live application](https://enterprise-knowledge-assistant-vansh.streamlit.app/). Deployed on Streamlit Community Cloud on 19 December 2026 with Python 3.12. Public sharing was enabled and verified in the hosting UI. Live browser checks confirmed Alpha's 30-minute SLA and Beta's 90-minute SLA, visible source excerpts, conversation reset on workspace changes, insufficient-evidence refusal, and blocking the sample instruction override. The public demo is a read-only demonstration rather than live generative inference.
+
 The public demo is a separate read-only deployment profile, not the production
 client API. It calls the same Python retrieval, scope and answer-selection
 code and seeds the existing synthetic fixtures into two distinct SQLite

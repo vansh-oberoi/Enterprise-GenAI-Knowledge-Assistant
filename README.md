@@ -7,7 +7,7 @@ I started with a fairly practical problem: if an employee needs to check a compa
 
 Retrieval-augmented generation (RAG) is a good starting point, but in a service-desk setting, two clients might have different SLAs for the same incident. Policies also change over time. I wanted the assistant to account for both of these situations. The application is currently a working local pilot that could be adapted for a real client.
 
-[Technical report (PDF)](docs/Project_6_Technical_Report.pdf) · [Demo walkthrough](docs/demo.md) · [Evaluation results](docs/evaluation.md) · [Client pilot and roadmap](docs/client_pilot.md)
+[Live application](https://enterprise-knowledge-assistant-vansh.streamlit.app/) · [Technical report (PDF)](docs/Project_6_Technical_Report.pdf) · [Demo walkthrough](docs/demo.md) · [Evaluation results](docs/evaluation.md) · [Client pilot and roadmap](docs/client_pilot.md)
 
 ## A small example
 
@@ -189,19 +189,19 @@ Responses include a status such as `answered`, `insufficient_evidence`, `blocked
 
 ## Public demonstration
 
-The [hosted demo profile](docs/public_demo.md) runs the existing Python retrieval and grounding engine on read-only fictional client workspaces. It is designed for Streamlit Community Cloud and does not call a live model or accept public uploads. The governed FastAPI and Streamlit client pilot remains a separate deployment.
+The [live Streamlit application](https://enterprise-knowledge-assistant-vansh.streamlit.app/) runs the existing Python retrieval and grounding engine on read-only fictional client workspaces. It is hosted on Streamlit Community Cloud and does not call a live model or accept public uploads. The governed FastAPI and Streamlit client pilot remains a separate deployment.
 
 ## Testing and results
 
 | Check | Recorded result |
 |---|---:|
-| Automated regression tests | 58/58 passed |
+| Automated regression tests | 59/59 passed |
 | Offline RAG benchmark | 26/26 passed |
 | Two-client HTTP acceptance scenarios | 19/19 passed |
 | Streamlit UI smoke test | Passed |
 | Hardened Docker Compose two-client pilot | 19/19 passed |
 
-Verified on the [post-hardening CI run](https://github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant/actions/runs/50463999404). The PDF reports historical v2.1 measurements; subsequent diagnostics and their raw records are kept separately.
+Verified on the [post-hardening CI run](https://github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant/actions/runs/50465855339). The PDF reports historical v2.1 measurements; subsequent diagnostics and their raw records are kept separately.
 
 The 26-case benchmark contains 20 answerable questions, four questions without supporting information and two direct prompt-override attempts. These are fictional documents and fixed development cases, not an independent estimate of real-world accuracy.
 
