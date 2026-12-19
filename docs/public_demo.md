@@ -12,6 +12,57 @@ characters, with bounded history, per-session and process-wide rate limits,
 and bounded concurrent execution. Data is disposable; the demo does not
 write visitors' questions to the workspace audit database.
 
+## Public interface update
+
+The hosted interface now has guided example questions, a scoped source library
+with filtered search and original **fictional** file downloads, and a live
+verification tab. The verification tab executes six fixture-based checks
+on demand, displaying expected versus observed status, supporting answers
+and server-processing time. It shares the rolling ten-request session limit
+with chat. Workspace switching resets chat, document selection and
+verification results without resetting the request allowance.
+
+The adapter normalizes compatibility Unicode and removes invisible format
+characters before checking input. Detected personal/secret patterns are
+refused without recording the submitted question in chat history.
+These checks are heuristic, not a comprehensive privacy or security system.
+Do not supply real personal data, credentials or confidential documents.
+
+### Reproducible test evidence
+
+| Suite | Result |
+|---|---:|
+| Public demo regression, before changes | 18/35 |
+| Same regression, after changes | 35/35 |
+| Additional 15-question evaluation | 14/15 |
+| Original offline benchmark replay | 26/26 |
+| Existing quality challenge | 39/39 |
+| Existing quality validation | 22/22 |
+| Existing quality holdout | 16/16 |
+
+The regression is a development suite, not blind evaluation. The extra
+15-question set surfaced a false refusal: "Are employees required to encrypt
+customer data?" The corresponding policy exists, but this wording did not
+retrieve it above the relevance threshold. The conservative response was
+retained rather than inventing an answer. These results describe synthetic
+fixtures, not live LLM generation or external security testing. The JSON
+files preserve all expected and observed outcomes.
+
+- [Before](../eval/results/public_demo_before.json)
+- [After](../eval/results/public_demo_after.json)
+- [Additional question set](../eval/results/public_demo_holdout.json)
+
+```bash
+python eval/run_public_demo_challenge.py --output /tmp/public-demo-regression.json
+python eval/run_public_demo_challenge.py --holdout --output /tmp/public-demo-holdout.json
+python -m pytest -q tests/test_public_demo.py
+```
+
+The holdout command exits nonzero when an expected answer is not returned.
+The UI test exercises workspace switching, searchable document previews,
+personal-data handling, the six live checks, session capacity, and shared
+engine concurrency. No new client data is exposed.
+
 ## Run locally
 
 From the repository root using Python 3.12:
@@ -45,3 +96,4 @@ document-level authorization, secrets management, encrypted storage, external
 security validation, privacy and retention controls, model evaluation and
 workload capacity planning are separate requirements. The public demo is not a
 substitute for those controls.
+

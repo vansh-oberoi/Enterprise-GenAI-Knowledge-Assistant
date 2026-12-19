@@ -23,11 +23,25 @@ FIELDS = {
     "retention": r"\bretention\b",
     "compensation": r"\b(?:salary|compensation|base pay|annual pay)\b",
     "birthdate": r"\b(?:birthday|birthdate|birth date|date of birth)\b",
+    "deadline": r"\b(?:deadlines?|due date|within\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|thirty)\s+(?:(?:calendar|business|working)\s+)?(?:minutes?|hours?|days?|weeks?|months?))\b",
+    "specific_date": r"\b(?:date|calendar date)\b",
+    "cost": r"\b(?:costs?|fees?|prices?|charges?)\b",
+    "budget": r"\bbudget\b",
+    "paid_status": r"\b(?:paid|unpaid)\b",
+    "cancellation": r"\b(?:cancellation|cancelled|canceled|cancel)\b",
+    "penalty": r"\b(?:penalties|penalty|fine|fines)\b",
+    "contact_phone": r"\b(?:phone|telephone|contact number)\b",
+    "contact_email": r"\b(?:email|e-mail)\b",
+    "credential": r"\b(?:passwords?|passcodes?|api keys?)\b",
+    "physical_location": r"\b(?:where (?:is|are)|location|located|venue|address)\b",
 }
 FIELD_PATTERNS = {name: re.compile(pattern,re.I) for name,pattern in FIELDS.items()}
 
 def fields(text):
-    return {name for name,pattern in FIELD_PATTERNS.items() if pattern.search(text.replace("_"," "))}
+    matched = {name for name,pattern in FIELD_PATTERNS.items() if pattern.search(text.replace("_"," "))}
+    if "birthdate" in matched or "deadline" in matched:
+        matched.discard("specific_date")
+    return matched
 
 def expand_query(text):
     """Include known expansions and inflection variants without rewriting the index."""
@@ -43,6 +57,10 @@ def expand_query(text):
         additions.extend(["approve","approval","approved"])
     if re.search(r"\b(?:owner|owns|owned)\b",lower):
         additions.extend(["owner","owns"])
+    if re.search(r"\b(?:report|reports|reported|reporting)\b",lower):
+        additions.extend(["reported","reporting"])
+    if re.search(r"\b(?:deadline|due date)\b",lower):
+        additions.extend(["within","must","due"])
     return text+" "+" ".join(additions) if additions else text
 
 def normalized_terms(text):
@@ -51,7 +69,8 @@ def normalized_terms(text):
     words=terms(text)
     return {
         "approve" if w in {"approv","approve","approved","approval","approving"} else
-        "owner" if w in {"own","owns","owned","owner"} else w
+        "owner" if w in {"own","owns","owned","owner"} else
+        "report" if w in {"reported","reporting","report"} else w
         for w in words
     }
 

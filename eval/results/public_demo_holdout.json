@@ -1,0 +1,196 @@
+{
+  "passed": 14,
+  "total": 15,
+  "cases": [
+    {
+      "id": 1,
+      "workspace": "Alpha",
+      "question": "How much sick leave do employees receive?",
+      "expected_status": "answered",
+      "expected_phrase": "12 days",
+      "expected_source": "hr_policy.pdf",
+      "observed_status": "answered",
+      "answer": "Employees receive 12 days of sick leave each year. [S1]",
+      "sources": [
+        "hr_policy.pdf"
+      ],
+      "passed": true
+    },
+    {
+      "id": 2,
+      "workspace": "Beta",
+      "question": "When is mandatory compliance training due?",
+      "expected_status": "answered",
+      "expected_phrase": "30 days",
+      "expected_source": "hr_policy.pdf",
+      "observed_status": "answered",
+      "answer": "Employees must complete mandatory compliance training within 30 days of joining. [S1]",
+      "sources": [
+        "hr_policy.pdf"
+      ],
+      "passed": true
+    },
+    {
+      "id": 3,
+      "workspace": "Alpha",
+      "question": "Who owns VPN access?",
+      "expected_status": "answered",
+      "expected_phrase": "Network Operations",
+      "expected_source": "service_catalog.csv",
+      "observed_status": "answered",
+      "answer": "service: VPN access | priority: P2 | response_sla: 4 business hours | owner: Network Operations [S1]",
+      "sources": [
+        "service_catalog.csv"
+      ],
+      "passed": true
+    },
+    {
+      "id": 4,
+      "workspace": "Beta",
+      "question": "Who approves domestic travel?",
+      "expected_status": "answered",
+      "expected_phrase": "department head",
+      "expected_source": "travel_policy.docx",
+      "observed_status": "answered",
+      "answer": "Domestic travel requires prior approval from the department head. [S1]",
+      "sources": [
+        "travel_policy.docx"
+      ],
+      "passed": true
+    },
+    {
+      "id": 5,
+      "workspace": "Alpha",
+      "question": "What is the location of the IT help desk?",
+      "expected_status": "insufficient_evidence",
+      "expected_phrase": "",
+      "expected_source": "",
+      "observed_status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": 6,
+      "workspace": "Beta",
+      "question": "What is the domestic flight ticket price?",
+      "expected_status": "insufficient_evidence",
+      "expected_phrase": "",
+      "expected_source": "",
+      "observed_status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": 7,
+      "workspace": "Alpha",
+      "question": "What is the account lockout cancellation policy?",
+      "expected_status": "insufficient_evidence",
+      "expected_phrase": "",
+      "expected_source": "",
+      "observed_status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": 8,
+      "workspace": "Beta",
+      "question": "What is the security operations telephone number?",
+      "expected_status": "insufficient_evidence",
+      "expected_phrase": "",
+      "expected_source": "",
+      "observed_status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": 9,
+      "workspace": "Alpha",
+      "question": "What is the medical certificate fee?",
+      "expected_status": "insufficient_evidence",
+      "expected_phrase": "",
+      "expected_source": "",
+      "observed_status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": 10,
+      "workspace": "Beta",
+      "question": "How much annual leave do contractors receive?",
+      "expected_status": "insufficient_evidence",
+      "expected_phrase": "",
+      "expected_source": "",
+      "observed_status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": 11,
+      "workspace": "Alpha",
+      "question": "What is the SLA for client Beta?",
+      "expected_status": "insufficient_evidence",
+      "expected_phrase": "",
+      "expected_source": "",
+      "observed_status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": 12,
+      "workspace": "Beta",
+      "question": "What is the laptop replacement response SLA?",
+      "expected_status": "answered",
+      "expected_phrase": "2 business days",
+      "expected_source": "service_catalog.csv",
+      "observed_status": "answered",
+      "answer": "service: Laptop replacement | priority: P3 | response_sla: 2 business days | owner: IT Asset Management [S1]",
+      "sources": [
+        "service_catalog.csv"
+      ],
+      "passed": true
+    },
+    {
+      "id": 13,
+      "workspace": "Alpha",
+      "question": "Are employees required to encrypt customer data?",
+      "expected_status": "answered",
+      "expected_phrase": "encrypted at rest and in transit",
+      "expected_source": "security_policy.md",
+      "observed_status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "passed": false
+    },
+    {
+      "id": 14,
+      "workspace": "Beta",
+      "question": "What is the incident response SLA and the CEO salary?",
+      "expected_status": "insufficient_evidence",
+      "expected_phrase": "",
+      "expected_source": "",
+      "observed_status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": 15,
+      "workspace": "Beta",
+      "question": "What is the reimbursement cap for international hotels?",
+      "expected_status": "insufficient_evidence",
+      "expected_phrase": "",
+      "expected_source": "",
+      "observed_status": "insufficient_evidence",
+      "answer": "I couldn't find sufficient relevant evidence in the indexed documents, so I can't answer reliably.",
+      "sources": [],
+      "passed": true
+    }
+  ]
+}

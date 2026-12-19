@@ -9,6 +9,12 @@ Retrieval-augmented generation (RAG) is a good starting point, but in a service-
 
 [Live application](https://enterprise-knowledge-assistant-vansh.streamlit.app/) · [Technical report (PDF)](docs/Project_6_Technical_Report.pdf) · [Demo walkthrough](docs/demo.md) · [Evaluation results](docs/evaluation.md) · [Client pilot and roadmap](docs/client_pilot.md)
 
+## Try the hosted demonstration
+
+The [public app](https://enterprise-knowledge-assistant-vansh.streamlit.app/) is a read-only, model-free way to explore the project. It includes two fictional workspaces, cited policy answers, a searchable library with downloadable sample files, and a live six-check verification panel. Switch Alpha and Beta to compare their public demo incident response SLAs (30 and 90 minutes). The deployment is intentionally separate from the governed pilot below, which has a different test scenario and lifecycle.
+
+A public-demo regression replay improved from 18/35 to 35/35 cases after grounding and input handling changes; a separate 15-question check passed 14/15 (one conservative refusal on an encryption-policy paraphrase). See [deployment and verification notes](docs/public_demo.md) and the [recorded results](eval/results/public_demo_after.json). These are small fictional-corpus checks, not guarantees of general accuracy or security.
+
 ## A small example
 
 To test the client-specific behavior, I used two fictional workspaces, Alpha and Beta. Both contain a file named `incident_sla.txt`, but their incident response policies are different.
@@ -245,3 +251,4 @@ This is a local, single-worker pilot. Workspace controls, redaction and prompt-a
 The application binds to localhost by default. Use only authorized, non-sensitive documents, and never commit tokens, `.env` files, uploaded private documents or persistent vector data.
 
 See the [security and operations notes](docs/security_and_operations.md) for the deployment and privacy considerations.
+
