@@ -191,10 +191,13 @@ Responses include a status such as `answered`, `insufficient_evidence`, `blocked
 
 | Check | Recorded result |
 |---|---:|
-| Automated regression tests | 46/46 passed |
+| Automated regression tests | 58/58 passed |
 | Offline RAG benchmark | 26/26 passed |
 | Two-client HTTP acceptance scenarios | 19/19 passed |
 | Streamlit UI smoke test | Passed |
+| Hardened Docker Compose two-client pilot | 19/19 passed |
+
+Verified on the [post-hardening CI run](https://github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant/actions/runs/50463999404). The PDF reports historical v2.1 measurements; subsequent diagnostics and their raw records are kept separately.
 
 The 26-case benchmark contains 20 answerable questions, four questions without supporting information and two direct prompt-override attempts. These are fictional documents and fixed development cases, not an independent estimate of real-world accuracy.
 
