@@ -187,6 +187,10 @@ unset TOKEN
 
 Responses include a status such as `answered`, `insufficient_evidence`, `blocked` or `invalid_citation`, a request ID in the response headers, and an `answer_method` indicating whether the answer came from the model or an extractive path. Missing or invalid citations are checked before returning an answer.
 
+## Public demonstration
+
+The [hosted demo profile](docs/public_demo.md) runs the existing Python retrieval and grounding engine on read-only fictional client workspaces. It is designed for Streamlit Community Cloud and does not call a live model or accept public uploads. The governed FastAPI and Streamlit client pilot remains a separate deployment.
+
 ## Testing and results
 
 | Check | Recorded result |
