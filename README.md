@@ -13,7 +13,7 @@ Retrieval-augmented generation (RAG) is a good starting point, but in a service-
 
 The [public app](https://enterprise-knowledge-assistant-vansh.streamlit.app/) is a read-only, model-free way to explore the project. It includes two fictional workspaces, cited policy answers, a searchable library with downloadable sample files, and a live six-check verification panel. Switch Alpha and Beta to compare their public demo incident response SLAs (30 and 90 minutes). The deployment is intentionally separate from the governed pilot below, which has a different test scenario and lifecycle.
 
-A public-demo regression replay improved from 18/35 to 35/35 cases after grounding and input handling changes; a separate 15-question check passed 14/15 (one conservative refusal on an encryption-policy paraphrase). See [deployment and verification notes](docs/public_demo.md) and the [recorded results](eval/results/public_demo_after.json). These are small fictional-corpus checks, not guarantees of general accuracy or security.
+A public-demo regression replay improved from 18/35 to 35/35 cases after grounding and input handling changes; a separate 15-question check initially passed 14/15, then passed 15/15 on replay after a targeted encryption-policy grounding fix. See [deployment and verification notes](docs/public_demo.md) and the [recorded results](eval/results/public_demo_after.json). These are small fictional-corpus checks, not guarantees of general accuracy or security.
 
 ## A small example
 

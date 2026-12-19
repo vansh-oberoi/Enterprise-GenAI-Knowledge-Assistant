@@ -14,7 +14,7 @@ write visitors' questions to the workspace audit database.
 
 ## Public interface update
 
-The hosted interface now has guided example questions, a scoped source library
+The hosted interface now puts free-text questions before guided examples, uses page/row labels in document previews, and shows the remaining session request allowance after each operation. It has a scoped source library
 with filtered search and original **fictional** file downloads, and a live
 verification tab. The verification tab executes six fixture-based checks
 on demand, displaying expected versus observed status, supporting answers
@@ -33,24 +33,30 @@ Do not supply real personal data, credentials or confidential documents.
 | Suite | Result |
 |---|---:|
 | Public demo regression, before changes | 18/35 |
-| Same regression, after changes | 35/35 |
-| Additional 15-question evaluation | 14/15 |
+| Same regression, after changes and final replay | 35/35 |
+| Additional 15-question evaluation, initial | 14/15 |
+| Same additional set, final replay | 15/15 |
 | Original offline benchmark replay | 26/26 |
 | Existing quality challenge | 39/39 |
 | Existing quality validation | 22/22 |
 | Existing quality holdout | 16/16 |
+| Local pytest suite | 61 passed |
 
 The regression is a development suite, not blind evaluation. The extra
 15-question set surfaced a false refusal: "Are employees required to encrypt
 customer data?" The corresponding policy exists, but this wording did not
-retrieve it above the relevance threshold. The conservative response was
-retained rather than inventing an answer. These results describe synthetic
+retrieve it above the relevance threshold. A narrow encryption inflection and obligation expansion corrected this
+refusal; the same set now passes 15/15 on replay. Additional tests confirm
+that questions about unrecorded encryption algorithms, keys, laptop encryption
+and costs are still refused. The replay is not an unseen holdout. These results describe synthetic
 fixtures, not live LLM generation or external security testing. The JSON
 files preserve all expected and observed outcomes.
 
 - [Before](../eval/results/public_demo_before.json)
 - [After](../eval/results/public_demo_after.json)
-- [Additional question set](../eval/results/public_demo_holdout.json)
+- [Final regression replay](../eval/results/public_demo_regression_replay.json)
+- [Additional question set, initial](../eval/results/public_demo_holdout.json)
+- [Additional question set, final replay](../eval/results/public_demo_holdout_replay.json)
 
 ```bash
 python eval/run_public_demo_challenge.py --output /tmp/public-demo-regression.json
@@ -60,7 +66,8 @@ python -m pytest -q tests/test_public_demo.py
 
 The holdout command exits nonzero when an expected answer is not returned.
 The UI test exercises workspace switching, searchable document previews,
-personal-data handling, the six live checks, session capacity, and shared
+page/row provenance, personal-data handling, the six live checks, accurate
+post-request capacity display, session capacity, and shared
 engine concurrency. No new client data is exposed.
 
 ## Run locally

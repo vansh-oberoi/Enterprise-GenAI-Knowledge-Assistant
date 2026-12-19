@@ -44,7 +44,7 @@ CASES = [
 ]
 
 # Additional questions formulated after the first suite was frozen.
-# Keep the observed conservative refusal visible rather than changing its expected answer.
+# Expectations stay fixed for replay; the initial failure is retained in the recorded JSON.
 HOLDOUT_CASES = [
     ("Alpha", "How much sick leave do employees receive?", "answered", "12 days", "hr_policy.pdf"),
     ("Beta", "When is mandatory compliance training due?", "answered", "30 days", "hr_policy.pdf"),

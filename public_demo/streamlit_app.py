@@ -135,6 +135,9 @@ def submit(question):
 
 
 def location(unit):
+    # Extracted-file units keep their provenance in metadata; answer citations
+    # expose the same fields at the top level. Handle both shapes.
+    unit = unit.get("metadata", unit)
     details = []
     if unit.get("page") is not None:
         details.append(f"page {unit['page']}")
@@ -148,6 +151,9 @@ def location(unit):
 with chat_tab:
     st.subheader("Ask a policy or service question")
     st.caption(f"Searching only Client {name}'s active policies.")
+    question = st.chat_input("Ask about HR, service SLAs, travel or security", max_chars=MAX_QUESTION)
+    if question:
+        submit(question)
     with st.expander("Suggested questions", expanded=not st.session_state.history):
         st.markdown("**Policy and service questions**")
         choices = st.columns(2)
@@ -159,9 +165,6 @@ with chat_tab:
         for idx in (5, 6):
             if choices[idx % 2].button(EXAMPLES[idx], key=f"example_{idx}", width="stretch"):
                 submit(EXAMPLES[idx])
-    question = st.chat_input("Ask about HR, service SLAs, travel or security", max_chars=MAX_QUESTION)
-    if question:
-        submit(question)
     if not st.session_state.history:
         st.caption("Choose an example or write your own question. Evidence and source citations will appear here.")
     for item in st.session_state.history:
@@ -223,8 +226,7 @@ with library_tab:
 with verification_tab:
     st.subheader("Verify the current workspace")
     st.write("Execute six real requests against this session's selected fictional workspace. These checks compare the observed answer, refusal or safety status with the known fixture expectations.")
-    _, remaining = session_capacity(st.session_state.request_times)
-    st.caption(f"{remaining} of 10 requests currently available. A complete run consumes six; results are not an independent security audit.")
+    st.caption("A complete run consumes six requests; results are not an independent security audit.")
     if st.button("Run live checks", key="run_checks", type="primary"):
         if reserve_requests(len(validation_cases(name))):
             results = []
@@ -239,6 +241,8 @@ with verification_tab:
                         results.append({"check": label, "expected": expected, "observed": "request_error",
                             "result": "Not completed", "ms": None, "answer": "Request could not complete. Retry later."})
             st.session_state.verification = {"workspace": name, "results": results}
+    _, remaining = session_capacity(st.session_state.request_times)
+    st.caption(f"{remaining} of 10 requests currently available (as of the last interaction).")
     verification = st.session_state.get("verification")
     if verification and verification["workspace"] == name:
         rows = verification["results"]

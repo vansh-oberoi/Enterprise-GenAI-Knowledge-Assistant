@@ -21,6 +21,9 @@ FIELDS = {
     "response": r"\b(?:response (?:sla|time|target|service level agreement)|acknowledg(?:e|ement|ment) time)\b",
     "resolution": r"\b(?:resolution (?:time|target|sla)|time to resolve)\b",
     "retention": r"\bretention\b",
+    "encryption": r"\b(?:encrypt|encrypts|encrypted|encrypting|encryption)\b",
+    "encryption_algorithm": r"\b(?:algorithms?|ciphers?)\b",
+    "encryption_key": r"\b(?:encryption keys?|cryptographic keys?|key rotation|key length|key size)\b",
     "compensation": r"\b(?:salary|compensation|base pay|annual pay)\b",
     "birthdate": r"\b(?:birthday|birthdate|birth date|date of birth)\b",
     "deadline": r"\b(?:deadlines?|due date|within\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|thirty)\s+(?:(?:calendar|business|working)\s+)?(?:minutes?|hours?|days?|weeks?|months?))\b",
@@ -61,6 +64,10 @@ def expand_query(text):
         additions.extend(["reported","reporting"])
     if re.search(r"\b(?:deadline|due date)\b",lower):
         additions.extend(["within","must","due"])
+    if re.search(FIELDS["encryption"],lower):
+        additions.extend([term for term in ("encrypt","encrypted","encryption") if term not in terms(lower)])
+        if re.search(r"\b(?:required|mandatory|must)\b",lower):
+            additions.extend(term for term in ("must","mandatory","required") if term not in terms(lower))
     return text+" "+" ".join(additions) if additions else text
 
 def normalized_terms(text):
@@ -70,7 +77,8 @@ def normalized_terms(text):
     return {
         "approve" if w in {"approv","approve","approved","approval","approving"} else
         "owner" if w in {"own","owns","owned","owner"} else
-        "report" if w in {"reported","reporting","report"} else w
+        "report" if w in {"reported","reporting","report"} else
+        "encrypt" if w in {"encrypt","encrypted","encrypting","encryption"} else w
         for w in words
     }
 
