@@ -31,15 +31,32 @@ def extractive_answer(question: str, hits: list[dict]) -> str:
     # policy to a more specific jurisdiction, worker type, or time context.
     scope_vocabulary = set(terms("international overseas domestic contractor remote weekend holiday temporary permanent external internal"))
     constraints = query & scope_vocabulary
+    # Categorical identifiers distinguish policies which otherwise share the
+    # same vocabulary. Do not substitute one class for another.
+    number_words = {"zero":"0","one":"1","two":"2","three":"3","four":"4","five":"5",
+                    "six":"6","seven":"7","eight":"8","nine":"9","ten":"10"}
+    def class_labels(value):
+        labels = set()
+        for match in re.finditer(r"\b(priority|severity|tier|level)[ -]+(\d+|zero|one|two|three|four|five|six|seven|eight|nine|ten)\b", value.lower()):
+            kind, number = match.groups()
+            labels.add((kind, number_words.get(number, number)))
+        for match in re.finditer(r"\b(p|sev)[ -]?(\d+)\b", value.lower()):
+            kind, number = match.groups()
+            labels.add(("priority" if kind == "p" else "severity", number))
+        return labels
+    requested_labels = class_labels(question)
     candidates = []
     for i, h in enumerate(hits, 1):
-        if not constraints.issubset(set(terms(h["text"]))):
-            continue
         for sentence in re.split(r"(?<=[.!?])\s+|\n+", h["text"]):
             sentence = sentence.strip()
             if not sentence:
                 continue
             words = set(terms(sentence))
+            if not constraints.issubset(words) or not requested_labels.issubset(class_labels(sentence)):
+                continue
+            if (re.search(r"\bexactly\s+\d+", question, re.I)
+                    and re.search(r"\b(?:above|below|more than|less than|greater than|fewer than)\s+\d+", sentence, re.I)):
+                continue
             overlap = len(words & query)
             if overlap:
                 score = overlap / max(1, len(query))

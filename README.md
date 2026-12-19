@@ -198,6 +198,8 @@ Responses include a status such as `answered`, `insufficient_evidence`, `blocked
 
 The 26-case benchmark contains 20 answerable questions, four questions without supporting information and two direct prompt-override attempts. These are fictional documents and fixed development cases, not an independent estimate of real-world accuracy.
 
+I also ran a [separate challenge evaluation](docs/challenge_evaluation.md) using unfamiliar synthetic documents. The original release passed 48 of 66 new checks; narrow CSV and extractive-scope fixes raised that to 59 of 66. The remaining failures are documented instead of hidden. These were direct-core checks, not live-model benchmarks.
+
 An earlier MiniLM/Qwen 0.5B CPU experiment passed 26/26 cases: 10 of 20 answerable cases passed with model-generated answers and 10 with the labelled extractive fallback. The default Ollama 3B model was not evaluated. The Version 2 pilot uses offline retrieval and extraction; only the separate Chroma storage test uses real Chroma with a deterministic test encoder.
 
 To run the same isolated checks used by GitHub Actions (macOS/Linux):

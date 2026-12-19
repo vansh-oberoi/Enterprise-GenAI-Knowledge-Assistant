@@ -1,0 +1,72 @@
+[
+  {
+    "id": "V01",
+    "description": "leading zero identifier",
+    "passed": false
+  },
+  {
+    "id": "V02",
+    "description": "text NA value preserved",
+    "passed": false
+  },
+  {
+    "id": "V03",
+    "description": "decimal formatting preserved",
+    "passed": false
+  },
+  {
+    "id": "V04",
+    "description": "blank cell remains blank",
+    "passed": true
+  },
+  {
+    "id": "V05",
+    "description": "severity two answer correct",
+    "passed": true
+  },
+  {
+    "id": "V06",
+    "description": "undefined severity six must refuse",
+    "passed": false
+  },
+  {
+    "id": "V07",
+    "description": "tier 3 support window correct",
+    "passed": true
+  },
+  {
+    "id": "V08",
+    "description": "undefined tier 4 must refuse",
+    "passed": false
+  },
+  {
+    "id": "V09",
+    "description": "weekday service context correct",
+    "passed": true
+  },
+  {
+    "id": "V10",
+    "description": "remote processing unspecified",
+    "passed": false
+  },
+  {
+    "id": "V11",
+    "description": "above threshold correct",
+    "passed": true
+  },
+  {
+    "id": "V12",
+    "description": "exact boundary unspecified",
+    "passed": false
+  },
+  {
+    "id": "V13",
+    "description": "negative policy preserved",
+    "passed": true
+  },
+  {
+    "id": "V14",
+    "description": "general unsupported question refuses",
+    "passed": true
+  }
+]

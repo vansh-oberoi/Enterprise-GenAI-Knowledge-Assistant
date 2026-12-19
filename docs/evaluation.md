@@ -67,3 +67,7 @@ The [recorded unit and integration run](../eval/results/test_summary_v21.txt) pa
 New checks exercise private writable data roots, fail-closed startup and readiness, the exclusive writer lock, streamed and declared request limits, validation-response privacy, per-identity quota and concurrent request shedding, malformed documents, archive/CSV/text extraction bounds, workspace chunk caps, cold-copy restore, and bounded SQL metrics. The real OpenAI SDK is also exercised against a synthetic local HTTP endpoint, including correct citations, invented citations, empty/citation-only responses, provider outages and credential failures.
 
 None of these tests measures semantic quality using a new live language model. Container verification has a separate CI job; review the actual CI result rather than assuming the image has been built or scanned. The native test suite does not establish commercial production readiness, independent penetration testing, cloud deployment or high availability.
+
+## Subsequent challenge evaluation
+
+The [challenge evaluation](challenge_evaluation.md) records a separate 66-check synthetic diagnostic and the targeted fixes it motivated, including remaining failure cases. It does not replace the recorded v2.1 benchmark above.

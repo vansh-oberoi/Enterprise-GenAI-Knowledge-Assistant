@@ -71,7 +71,9 @@ def _extract_file(filename: str, content: bytes) -> list[dict[str, Any]]:
         if text:
             append_unit(text, {})
     elif suffix == '.csv':
-        frame = pd.read_csv(io.BytesIO(content), nrows=MAX_UNITS + 1).fillna('')
+        # Preserve identifiers, literal NA codes, and decimal formatting rather
+        # than letting pandas infer numeric or missing-value types.
+        frame = pd.read_csv(io.BytesIO(content), nrows=MAX_UNITS + 1, dtype=str, keep_default_na=False)
         if len(frame) > MAX_UNITS:
             raise ValueError('CSV row limit exceeded.')
         for row_index, row in frame.iterrows():

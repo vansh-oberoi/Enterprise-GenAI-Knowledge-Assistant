@@ -16,3 +16,9 @@ def test_invalid_chunk_overlap():
     units = extract_file('policy.txt', b'Some policy text')
     with pytest.raises(ValueError):
         chunk_units('policy.txt', units, chunk_size=100, overlap=100)
+
+
+def test_csv_lexical_values_and_blanks_preserved():
+    units = extract_file("catalog.csv", b"id,region,ratio,notes\n00042,NA,1.200,\n")
+    assert units[0]["metadata"]["row"] == 2
+    assert units[0]["text"] == "id: 00042 | region: NA | ratio: 1.200 | notes: "
