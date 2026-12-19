@@ -53,9 +53,10 @@ B.Tech Computer Science and Engineering (AI \& ML)\\
 School of Computer Science, UPES
 \vfill
 Individual project\\
-Release 2.1: governed local pilot\\[5pt]
+Release 2.1: governed pilot and public demonstration\\[5pt]
 December 2026\\[12pt]
 \href{https://github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant}{\texttt{Enterprise-GenAI-Knowledge-Assistant}}
+\par\medskip\href{https://enterprise-knowledge-assistant-vansh.streamlit.app/}{Live demonstration (Streamlit)}
 \end{titlepage}
 \pagenumbering{roman}
 
@@ -69,7 +70,7 @@ Enterprise operational information is often distributed across policy documents,
 The implementation supports unstructured and structured input, format-aware extraction, source metadata, vector retrieval, prompt conditioning and citation checking. The semantic path uses Sentence Transformers with ChromaDB and an OpenAI-compatible language model; an offline path uses hashed lexical vectors and a deterministic extractive method. A governed deployment adds server-resolved workspace identity, role permissions, revision publication and retirement, durable audit and feedback \cite{repo,arch}.
 
 
-\subsection*{Measured outcomes}
+\subsection*{Measured outcomes at the original pilot snapshot}
 
 \begin{table}[H]\centering\small
 
@@ -91,7 +92,7 @@ Docker Compose CI & Passed & Build, both health checks, 19/19 client cases\\
 
 \bottomrule\end{tabularx}\end{table}
 
-The evidence demonstrates reproducibility and important engineering invariants for a controlled pilot \cite{eval,data,ci}. It does not establish accuracy on unseen client knowledge, claim-level truth, production throughput or security certification.
+Table~1 records the original governed pilot; the subsequent public deployment and final regression checks are documented in Section~\ref{sec:public-demo}. The evidence demonstrates reproducibility and important engineering invariants for a controlled pilot \cite{eval,data,ci}. It does not establish accuracy on unseen client knowledge, claim-level truth, production throughput or security certification.
 
 
 \begin{quote}\textbf{Primary contribution:} integrating retrieval and answer grounding with governed knowledge lifecycle and a fail-closed operational profile, rather than treating a document chatbot as an unrestricted general-purpose model.\end{quote}
@@ -1081,13 +1082,47 @@ docs/security\_and\_operations.md / docs/client\_pilot.md & Operational controls
 \subsection{Rebuilding this report}
 The source file \texttt{Project\_6\_Technical\_Report.tex} is self-contained and uses standard \LaTeX{} packages, TikZ and PGFPlots. In Overleaf, upload the source, select pdfLaTeX and compile until the contents and cross-references are resolved. The chart coordinates record the values from the versioned evidence linked above; they are not generated estimates.
 
+
+\clearpage
+\section{Public demonstration and final verification}
+\label{sec:public-demo}
+\textbf{Deployment:} \href{https://enterprise-knowledge-assistant-vansh.streamlit.app/}{\nolinkurl{enterprise-knowledge-assistant-vansh.streamlit.app}}. The public Streamlit application provides an accessible review environment for the project. It runs against six fictional documents and eleven indexed evidence chunks per workspace. It does not expose the governed pilot's write operations, private identities, client documents or model credentials. Its answers are extractive and evidence-backed; the public deployment does not invoke a live LLM.
+
+The two demonstration workspaces have different incident-response targets: Alpha has a 30-minute target and Beta a 90-minute target. These are separate from the document-lifecycle scenario in the earlier governed HTTP pilot. Switching workspaces clears the conversation and document selection; requests search only the active workspace index. A searchable document library exposes the fictional source material with page or row provenance. A live verification panel executes six scenarios and displays the observed statuses and processing times.
+
+\begin{table}[H]
+\centering\small
+\caption{Final verification at evidence revision afae8e7b8723 (19 December 2026)}
+\begin{tabularx}{\linewidth}{@{}Y l Y@{}}
+\toprule
+\textbf{Test or evaluation} & \textbf{Result} & \textbf{Scope} \\
+\midrule
+Automated tests & 61/61 & Unit, integration and public-interface regression \\
+Public demonstration regression & 35/35 & Replay of the development cases (18/35 initially) \\
+Additional questions & 15/15 & Replay after one targeted fix (14/15 initially) \\
+Original offline benchmark & 26/26 & Fixed benchmark corpus \\
+Prior quality suites & 77/77 & 39 challenge, 22 validation, 16 holdout cases \\
+Live checks after restart & 6/6 & Observed public workspace checks \\
+GitHub Actions & Passed & Test and container-smoke jobs \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A final regression discovered that the wording \emph{Are employees required to encrypt customer data?} initially produced an unnecessary refusal; the lexical grounding vocabulary was refined and evaluated again. After a service restart, the public application returned the statement that customer data must be encrypted at rest and in transit, citing \nolinkurl{security_policy.md}. A separate request for an encryption key still returned insufficient evidence. The evidence is a controlled fixture replay, not proof of broad generalization.
+
+\noindent\textbf{Reproducibility and evidence.} See the
+\href{https://github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant/blob/afae8e7b8723dfe17eda97319070d3f99a8bddc9/docs/public_demo.md}{public deployment notes},
+\href{https://github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant/blob/afae8e7b8723dfe17eda97319070d3f99a8bddc9/eval/results/public_demo_regression_replay.json}{35-case replay},
+\href{https://github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant/blob/afae8e7b8723dfe17eda97319070d3f99a8bddc9/eval/results/public_demo_holdout_replay.json}{15-case replay}
+and \href{https://github.com/vansh-oberoi/Enterprise-GenAI-Knowledge-Assistant/actions/runs/50500933673}{passing CI run 50500933673}. Original benchmark evidence remains tied to its earlier immutable revision. The public demo is intended for reviewers; real customer deployment requires enterprise identity, approved storage, independent security testing and live-model evaluation.
+
 \clearpage
 \section{Conclusion}
 This project began with the problem of answering operational questions using controlled enterprise knowledge. The working implementation now separates retrieval and generation from the authority to view or change documents. A source-aware answer, explicit abstention and a revision lifecycle provide a more useful starting point for service-desk adoption than an unrestricted conversation interface.
 
 The recorded offline benchmark, regression suite and two-client scenario establish that the documented behaviors can be exercised reproducibly on the supplied fixtures. The earlier semantic-model experiments also show why retrieval quality alone is not sufficient to establish answer quality. Explicit fallback is useful for continuity, but its success must not be credited to model generation.
 
-The next meaningful test is a sponsor-approved pilot with a held-out knowledge corpus, independently reviewed answers, permission checks and measured operational baselines. A cloud deployment should follow only after those results, identity integration and security review justify the increased operational scope. This preserves the distinction between the implemented local pilot and a production service.
+The next meaningful test is a sponsor-approved pilot with a held-out knowledge corpus, independently reviewed answers, permission checks and measured operational baselines. A private client cloud deployment should follow only after those results, identity integration and security review justify the increased operational scope. The public demonstration is deliberately distinct from that production environment. This preserves the distinction between the implemented local pilot and a production service.
 
 \addcontentsline{toc}{section}{References}
 \begin{thebibliography}{9}
